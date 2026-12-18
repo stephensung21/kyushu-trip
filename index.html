@@ -23,7 +23,8 @@ body::before{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area
 .dbar .in{display:flex;gap:10px;align-items:center}
 .dbar .pills{margin-top:0;flex:1;padding-bottom:0;scrollbar-width:none}.dbar .pills::-webkit-scrollbar{display:none}
 .keybtn{flex:none;border:0;border-radius:999px;background:var(--accent);color:#fff;font-weight:700;font-size:14px;min-height:40px;padding:8px 16px}
-@media(max-width:600px){.dbar .in{flex-wrap:wrap}.keybtn{order:-1;width:100%}}
+.keybtn.fly{background:var(--sel)}
+@media(max-width:600px){.dbar .in{flex-wrap:wrap}.keybtn{order:-1;flex:1}}
 #dKeys{max-width:min(920px,calc(100vw - 24px));max-height:88vh;overflow:auto}
 .kd{padding:0 clamp(16px,3vw,26px) 24px}
 .kdh{display:flex;justify-content:space-between;align-items:center;gap:12px;position:sticky;top:0;background:var(--bg);padding-block:16px 4px;z-index:1}
@@ -176,6 +177,9 @@ ul.items{list-style:none;margin:0;padding:0;display:grid;gap:6px}
 .fdates{color:var(--mute);font-size:14px;margin:0 0 10px}
 .fopts{list-style:none;padding:0!important;display:grid;gap:6px;margin:10px 0!important}
 .fopts li{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line);padding:8px 0;font-size:14px}
+.fqf{margin-top:10px;border:1px solid var(--line);border-radius:12px;padding:12px 16px;display:flex;justify-content:space-between;gap:12px;align-items:center;font-size:14px}
+.fqf small{display:block;color:var(--mute);font-size:13px}.fqf b{font-size:18px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.fopts li small{display:block;color:var(--mute);font-size:13px}
 .fopts li b{font-variant-numeric:tabular-nums;white-space:nowrap}
 .fh{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
 .fh th,.fh td{text-align:left;padding:8px 12px 8px 0;border-bottom:1px solid var(--line)}
@@ -218,7 +222,7 @@ footer{padding-block:20px;color:var(--mute);font-size:13px}
     <div><b>A$700–1,000</b><span>car hire, 8 days + fuel &amp; tolls</span></div>
   </div>
 </div></header>
-<nav class="dbar g" aria-label="Days"><div class="in"><div class="pills" id="pills"></div><button class="keybtn" id="keyBtn">Key dates &amp; info</button></div></nav>
+<nav class="dbar g" aria-label="Days"><div class="in"><div class="pills" id="pills"></div><button class="keybtn fly" id="flyBtn">Flights</button><button class="keybtn" id="keyBtn">Key dates &amp; info</button></div></nav>
 
 <section class="plan g"><div class="in">
   <label for="start">Trip start (Day 1)<input type="date" id="start"></label>
@@ -313,13 +317,14 @@ footer{padding-block:20px;color:var(--mute);font-size:13px}
     <div class="fnow"><div><div class="big" id="flyRange">Not checked yet</div><small id="flyWhen"></small></div>
       <button class="btn pri" id="flyGo">Check prices now</button></div>
     <p class="err" id="flyErr" hidden></p>
+    <div class="fqf" id="flyQF" hidden></div>
     <ul class="fopts" id="flyOpts"></ul>
     <p class="hint" id="flySrc"></p>
     <h3>Price history</h3>
     <div id="flyHist"><p class="hint">Prices are checked the first time the page is opened each day, then listed here.</p></div>
     <h3>Book and compare</h3>
     <ul>
-      <li>There's no direct flight. Expect one stop, usually Tokyo, Seoul, Hong Kong, Singapore or Manila.</li>
+      <li>There's no direct flight. Expect one stop, usually Tokyo, Seoul, Hong Kong, Singapore or Manila, and roughly 12–20 hours each way depending on the layover.</li>
       <li>Compare on <a id="flyGF" target="_blank" rel="noopener">Google Flights</a> or <a id="flySS" target="_blank" rel="noopener">Skyscanner</a>.</li>
       <li>Fares here come from a web search, so they're a guide. Check the exact fare before you book.</li>
     </ul>
@@ -735,11 +740,12 @@ function renderFly(){const[a,b]=flyTrip();$('flyDates').textContent='Out '+fmtD(
   const ks=Object.keys(flights).sort().reverse(),v=ks.length?flights[ks[0]]:null;
   if(v){const r=aud(v.low)+'–'+aud(v.high).slice(2);$('flyRange').textContent=r;$('flyWhen').textContent='Checked '+fmtD(v.date)+(v.cheap?'. Cheapest found: '+v.cheap:'');
     $('flyBig').textContent=r;$('flySub').textContent='flights per person, Sydney return (checked '+fmtD(v.date).replace(/ \d{4}$/,'')+')';
-    const ul=$('flyOpts');ul.innerHTML='';(v.opts||[]).forEach(o=>{const li=document.createElement('li'),sp=document.createElement('span'),bb=document.createElement('b');sp.textContent=o.airline+(o.via?', via '+o.via:'');bb.textContent=aud(o.price);li.append(sp,bb);ul.appendChild(li)});
+    const ul=$('flyOpts');ul.innerHTML='';(v.opts||[]).forEach(o=>{const li=document.createElement('li'),sp=document.createElement('span'),bb=document.createElement('b');sp.textContent=o.airline+(o.via?', via '+o.via:'');const sm=document.createElement('small');sm.textContent=[o.time?o.time+' each way':'',o.stops!=null&&o.stops!==''?(o.stops==0?'direct':o.stops+(o.stops==1?' stop':' stops')):''].filter(Boolean).join(' · ');if(sm.textContent)sp.appendChild(sm);bb.textContent=aud(o.price);li.append(sp,bb);ul.appendChild(li)});
+    const qb=$('flyQF');if(v.qf){const q=v.qf,l=document.createElement('span'),sm=document.createElement('small'),bb=document.createElement('b');l.textContent='Qantas'+(q.via?', via '+q.via:'');sm.textContent=[q.time?q.time+' each way':'',q.stops!=null?(q.stops==0?'direct':q.stops+(q.stops==1?' stop':' stops')):''].filter(Boolean).join(' · ');if(sm.textContent)l.appendChild(sm);bb.textContent=aud(q.price);qb.replaceChildren(l,bb);qb.hidden=false}else qb.hidden=true;
     const sr=$('flySrc');sr.textContent='';(v.src||[]).slice(0,3).forEach((u,i)=>{if(!/^https:\/\//.test(u))return;sr.append(i?' · ':'Sources: ');const l=document.createElement('a');l.href=u;l.target='_blank';l.rel='noopener';l.textContent=(()=>{try{return new URL(u).hostname.replace(/^www\./,'')}catch(e){return 'link'}})();sr.appendChild(l)})}
-  else{$('flyRange').textContent='Not checked yet';$('flyWhen').textContent='';$('flyOpts').innerHTML='';$('flySrc').textContent=''}
-  if(ks.length){const t=document.createElement('table');t.className='fh';t.innerHTML='<thead><tr><th>Checked</th><th>Lowest</th><th>Typical high</th><th>Travel dates</th></tr></thead>';const tb=document.createElement('tbody');
-    ks.slice(0,30).forEach(k=>{const x=flights[k],tr=document.createElement('tr');[fmtD(k),aud(x.low),aud(x.high),x.out?fmtD(x.out).replace(/ \d{4}$/,'')+' – '+fmtD(x.back):''].forEach(c=>{const td=document.createElement('td');td.textContent=c;tr.appendChild(td)});tb.appendChild(tr)});
+  else{$('flyRange').textContent='Not checked yet';$('flyWhen').textContent='';$('flyOpts').innerHTML='';$('flySrc').textContent='';$('flyQF').hidden=true}
+  if(ks.length){const t=document.createElement('table');t.className='fh';t.innerHTML='<thead><tr><th>Checked</th><th>Lowest</th><th>Typical high</th><th>Qantas</th><th>Travel dates</th></tr></thead>';const tb=document.createElement('tbody');
+    ks.slice(0,30).forEach(k=>{const x=flights[k],tr=document.createElement('tr');[fmtD(k),aud(x.low),aud(x.high),x.qf?aud(x.qf.price):'–',x.out?fmtD(x.out).replace(/ \d{4}$/,'')+' – '+fmtD(x.back):''].forEach(c=>{const td=document.createElement('td');td.textContent=c;tr.appendChild(td)});tb.appendChild(tr)});
     t.appendChild(tb);$('flyHist').replaceChildren(t)}}
 async function checkFly(manual){if(flyBusy)return;const er=$('flyErr');er.hidden=true;
   if(smp===undefined){try{smp=await window.claude?.use?.('sample')}catch(e){smp=null}}
@@ -748,11 +754,12 @@ async function checkFly(manual){if(flyBusy)return;const er=$('flyErr');er.hidden
   try{let web=false;try{const lim=await smp.limits();web=!!(lim&&lim.webSearch)}catch(e){}
     if(!web){if(manual){er.textContent='Web search isn\'t available right now, so live prices can\'t be checked.';er.hidden=false}return}
     const[a,b]=flyTrip();
-    const v=await smp.json('Search the web for current return economy airfares for one adult from Sydney (SYD) to Fukuoka (FUK), Japan, departing '+a+' and returning '+b+' (or the nearest dates with published fares). Use flight search and airline sites. Prices in Australian dollars, per person, return.\nReturn only JSON: {"low":number,"high":number,"cheap":"airline and route of the cheapest fare, short","opts":[{"airline":"...","via":"connection city","price":number}],"src":["https URLs you used"]}. low = cheapest realistic fare found, high = typical upper fare for normal one-stop options. Up to 4 opts, cheapest first.',{webSearch:true});
+    const v=await smp.json('Search the web for current return economy airfares for one adult from Sydney (SYD) to Fukuoka (FUK), Japan, departing '+a+' and returning '+b+' (or the nearest dates with published fares). Check fare aggregators (Skyscanner, Google Flights, Kayak, Webjet) and airline sites, including low-cost carriers and self-transfer combinations (Jetstar, Scoot, AirAsia, Cebu Pacific, Peach, Zipair, Jeju Air). Prices in Australian dollars, per person, for the whole return trip.\nReturn only JSON: {"low":number,"high":number,"cheap":"airline and route of the cheapest fare, short","opts":[{"airline":"...","via":"connection city or cities","stops":number,"time":"total travel time each way, e.g. 13h 40m","price":number}],"qantas":{"price":number,"via":"connection city","stops":number,"time":"total travel time each way"} or null,"src":["https URLs you used"]}. qantas = the cheapest return on a Qantas ticket (qantas.com fares, e.g. Qantas to Tokyo with a JAL connection to Fukuoka). low = the cheapest return fare found anywhere, even with long layovers. high = typical fare for convenient one-stop full-service options. Up to 5 opts sorted cheapest first; include the cheapest and the fastest.',{webSearch:true});
     const lo=+(v&&v.low),hi=+(v&&v.high);
     if(!(lo>=300&&hi>=lo&&hi<=15000))throw{code:'bad'};
     const rec={date:today(),low:lo,high:hi,cheap:String(v.cheap||'').slice(0,120),out:a,back:b,at:Date.now(),
-      opts:(Array.isArray(v.opts)?v.opts:[]).filter(o=>o&&+o.price>=300&&+o.price<=15000).slice(0,4).map(o=>({airline:String(o.airline||'').slice(0,60),via:String(o.via||'').slice(0,40),price:+o.price})),
+      opts:(Array.isArray(v.opts)?v.opts:[]).filter(o=>o&&+o.price>=300&&+o.price<=15000).slice(0,5).map(o=>({airline:String(o.airline||'').slice(0,60),via:String(o.via||'').slice(0,60),stops:Number.isFinite(+o.stops)?+o.stops:null,time:String(o.time||'').slice(0,30),price:+o.price})),
+      qf:(q=>q&&+q.price>=300&&+q.price<=15000?{price:+q.price,via:String(q.via||'').slice(0,60),stops:Number.isFinite(+q.stops)?+q.stops:null,time:String(q.time||'').slice(0,30)}:null)(v&&v.qantas),
       src:(Array.isArray(v.src)?v.src:[]).filter(u=>typeof u==='string'&&/^https:\/\//.test(u)).slice(0,3)};
     flights[rec.date]=rec;renderFly();
     if(db){await db.doc('flights/'+rec.date).set(rec)}else{try{localStorage.setItem(LF,JSON.stringify(flights))}catch(e){}}}
@@ -760,6 +767,7 @@ async function checkFly(manual){if(flyBusy)return;const er=$('flyErr');er.hidden
   finally{flyBusy=false;$('flyGo').disabled=false;$('flyGo').textContent='Check prices now'}}
 function autoFly(){if(!flyReady||flyTried||flights[today()])return;flyTried=true;checkFly(false)}
 $('flyGo').onclick=()=>checkFly(true);
+$('flyBtn').onclick=()=>{$('dKeys').showModal();$('t-fly').click()};
 $('kdX').onclick=()=>$('dKeys').close();
 $('faX').onclick=()=>$('dAdd').close();
 $('f-pick').onclick=()=>{$('dAdd').close();picking=true;$('map').classList.add('picking');$('pickbar').hidden=false;$('map').scrollIntoView({behavior:'smooth',block:'nearest'})};
