@@ -155,7 +155,7 @@ ul.items{list-style:none;margin:0;padding:0;display:grid;gap:6px}
 .tabs{display:flex;gap:6px;overflow-x:auto;margin:12px 0 16px}
 .tabs button{flex:none;border:0;border-radius:10px;padding:10px 16px;min-height:44px;background:var(--card);color:var(--ink);font-weight:700}
 .tabs button[aria-selected=true]{background:var(--sel);color:#fff}
-.panel{color:var(--ink)}
+.panel{color:var(--ink)}.panel a{color:var(--nemo)}
 .panel h3{font-size:19px;margin:18px 0 8px}.panel h3:first-child{margin-top:0}
 .panel p,.panel li{max-width:70ch}
 .panel ul,.panel ol{padding-left:1.2em;margin:6px 0}
@@ -171,6 +171,15 @@ ul.items{list-style:none;margin:0;padding:0;display:grid;gap:6px}
 .steps li{counter-increment:s;position:relative;padding:10px 0 10px 46px;border-bottom:1px solid var(--line)}
 .steps li::before{content:counter(s);position:absolute;left:0;top:10px;width:32px;height:32px;border-radius:50%;background:var(--head);color:var(--hink);display:grid;place-items:center;font-weight:900}
 .big{font-size:30px;font-weight:900;line-height:1}
+.fnow{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
+.fnow small{display:block;color:var(--mute);font-size:13px;margin-top:6px}
+.fdates{color:var(--mute);font-size:14px;margin:0 0 10px}
+.fopts{list-style:none;padding:0!important;display:grid;gap:6px;margin:10px 0!important}
+.fopts li{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line);padding:8px 0;font-size:14px}
+.fopts li b{font-variant-numeric:tabular-nums;white-space:nowrap}
+.fh{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+.fh th,.fh td{text-align:left;padding:8px 12px 8px 0;border-bottom:1px solid var(--line)}
+.fh th{color:var(--mute);font-weight:500}
 .note{border:1px solid var(--accent);padding:12px 16px;background:color-mix(in srgb,var(--accent) 6%,var(--bg));border-radius:10px;margin:12px 0}
 .stay{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) auto;gap:10px;align-items:center;font-size:14px;padding:6px 0;border-bottom:1px solid var(--line)}
 .stay small{display:block;color:var(--mute);font-size:13px}
@@ -205,7 +214,7 @@ footer{padding-block:20px;color:var(--mute);font-size:13px}
     <div><b>10</b><span>nights, 6 bases</span></div>
     <div><b>8</b><span>car days (Day 3–10)</span></div>
     <div><b>A$1,900–3,200</b><span>stays for 10 nights</span></div>
-    <div><b>A$1,200–2,000</b><span>flights per person, Sydney return (est.)</span></div>
+    <div><b id="flyBig">A$1,200–2,000</b><span id="flySub">flights per person, Sydney return (est.)</span></div>
     <div><b>A$700–1,000</b><span>car hire, 8 days + fuel &amp; tolls</span></div>
   </div>
 </div></header>
@@ -251,6 +260,7 @@ footer{padding-block:20px;color:var(--mute);font-size:13px}
   <div class="tabs" role="tablist">
     <button role="tab" id="t-when" aria-controls="p-when" aria-selected="true">When to go</button>
     <button role="tab" id="t-book" aria-controls="p-book" aria-selected="false">Bookings</button>
+    <button role="tab" id="t-fly" aria-controls="p-fly" aria-selected="false">Flights</button>
     <button role="tab" id="t-car" aria-controls="p-car" aria-selected="false">Car hire</button>
     <button role="tab" id="t-stay" aria-controls="p-stay" aria-selected="false">Stays</button>
     <button role="tab" id="t-drop" aria-controls="p-drop" aria-selected="false">Dropped</button>
@@ -295,6 +305,24 @@ footer{padding-block:20px;color:var(--mute);font-size:13px}
       <div><div class="big">14:50</div><p>Ocean Arrow, ~30 mins, arrives ~15:20. Car ~¥5,100 for 4–5m incl. driver. Check in ~30 mins early, so leave Kumamoto Castle by ~13:45.</p></div>
       <div><p><b>Fallbacks:</b> 16:40 Ocean Arrow, or Kyusho 16:05 and 17:45 (60 mins). You still reach Unzen that evening, but lose Shimabara sightseeing.</p></div>
     </div>
+  </div>
+
+  <div class="panel" role="tabpanel" id="p-fly" aria-labelledby="t-fly" hidden>
+    <h3>Sydney to Fukuoka return, economy, per person</h3>
+    <p class="fdates" id="flyDates"></p>
+    <div class="fnow"><div><div class="big" id="flyRange">Not checked yet</div><small id="flyWhen"></small></div>
+      <button class="btn pri" id="flyGo">Check prices now</button></div>
+    <p class="err" id="flyErr" hidden></p>
+    <ul class="fopts" id="flyOpts"></ul>
+    <p class="hint" id="flySrc"></p>
+    <h3>Price history</h3>
+    <div id="flyHist"><p class="hint">Prices are checked the first time the page is opened each day, then listed here.</p></div>
+    <h3>Book and compare</h3>
+    <ul>
+      <li>There's no direct flight. Expect one stop, usually Tokyo, Seoul, Hong Kong, Singapore or Manila.</li>
+      <li>Compare on <a id="flyGF" target="_blank" rel="noopener">Google Flights</a> or <a id="flySS" target="_blank" rel="noopener">Skyscanner</a>.</li>
+      <li>Fares here come from a web search, so they're a guide. Check the exact fare before you book.</li>
+    </ul>
   </div>
 
   <div class="panel" role="tabpanel" id="p-car" aria-labelledby="t-car" hidden>
@@ -655,6 +683,7 @@ function goLocal(why){local=true;db=null;try{places=JSON.parse(localStorage.getI
   try{start=localStorage.getItem(LS+'-start')||''}catch(e){}
   try{hid=JSON.parse(localStorage.getItem(LH)||'{}')||{}}catch(e){hid={}}renderHidden();
   try{notes=JSON.parse(localStorage.getItem(LN)||'{}')||{}}catch(e){notes={}}renderNotes();
+  try{flights=JSON.parse(localStorage.getItem(LF)||'{}')||{}}catch(e){flights={}}flyReady=true;renderFly();autoFly();
   $('sync').textContent=why;renderMine();renderDates()}
 async function connect(){
   let timer=setTimeout(()=>{$('sync').textContent='Still connecting to saved places…'},10000);
@@ -665,7 +694,8 @@ async function connect(){
     e=>{clearTimeout(timer);$('sync').textContent='Could not load saved places'});
   db.collection('notes').onSnapshot(s=>{const o={};s.docs.forEach(d=>{const v=d.data();o[v.n||d.id.slice(1)]=typeof v.text==='string'?v.text:''});notes=o;renderNotes()},()=>{});
   db.collection('hidden').onSnapshot(s=>{const h={};s.docs.forEach(d=>{const v=d.data();h[v.k||d.id]=1});hid=h;renderHidden()},()=>{});
-  db.doc('trip/settings').onSnapshot(s=>{if(s.exists){const v=s.data().start||'';if(v!==start){start=v;renderDates()}}},()=>{});
+  db.collection('flights').onSnapshot(s=>{const o={};s.docs.forEach(d=>{const v=d.data();if(v&&v.date)o[v.date]=v});flights=o;flyReady=true;renderFly();autoFly()},()=>{});
+  db.doc('trip/settings').onSnapshot(s=>{if(s.exists){const v=s.data().start||'';if(v!==start){start=v;renderDates();renderFly()}}},()=>{});
 }
 
 /* ---------- dialogs ---------- */
@@ -692,6 +722,44 @@ $('diC').onclick=()=>$('dInfo').close();
 document.addEventListener('input',e=>{const n=e.target.dataset&&e.target.dataset.note;if(!n)return;$('ns-'+n).textContent='Saving…';clearTimeout(nt[n]);nt[n]=setTimeout(()=>saveNote(n),800)});
 document.addEventListener('focusout',e=>{const n=e.target.dataset&&e.target.dataset.note;if(n&&nt[n])saveNote(n);else if(n)renderNotes()});
 $('keyBtn').onclick=()=>$('dKeys').showModal();
+
+/* ---------- flights: checked once a day on open ---------- */
+const LF='kyushu-flights-v1';let flights={},flyReady=false,flyBusy=false,flyTried=false;
+const today=()=>new Date().toLocaleDateString('en-CA',{timeZone:'Australia/Sydney'});
+const fmtD=iso=>new Date(iso+'T00:00:00').toLocaleDateString('en-AU',{day:'numeric',month:'short',year:'numeric'});
+const aud=n=>'A$'+Math.round(n).toLocaleString('en-AU');
+function flyTrip(){let a,b;if(/^\d{4}-\d{2}-\d{2}$/.test(start||'')){const d=new Date(start+'T00:00:00');a=start;const e=new Date(d);e.setDate(e.getDate()+10);b=e.toLocaleDateString('en-CA')}else{a='2027-04-10';b='2027-04-20'}return[a,b]}
+function renderFly(){const[a,b]=flyTrip();$('flyDates').textContent='Out '+fmtD(a)+', back '+fmtD(b)+(start?' (Day 1 and Day 11 of your trip)':' (set a trip start date to use your own dates)');
+  $('flyGF').href='https://www.google.com/travel/flights?q='+encodeURIComponent('Flights from SYD to FUK on '+a+' returning '+b);
+  $('flySS').href='https://www.skyscanner.com.au/transport/flights/syda/fuk/'+a.slice(2).replace(/-/g,'')+'/'+b.slice(2).replace(/-/g,'')+'/';
+  const ks=Object.keys(flights).sort().reverse(),v=ks.length?flights[ks[0]]:null;
+  if(v){const r=aud(v.low)+'–'+aud(v.high).slice(2);$('flyRange').textContent=r;$('flyWhen').textContent='Checked '+fmtD(v.date)+(v.cheap?'. Cheapest found: '+v.cheap:'');
+    $('flyBig').textContent=r;$('flySub').textContent='flights per person, Sydney return (checked '+fmtD(v.date).replace(/ \d{4}$/,'')+')';
+    const ul=$('flyOpts');ul.innerHTML='';(v.opts||[]).forEach(o=>{const li=document.createElement('li'),sp=document.createElement('span'),bb=document.createElement('b');sp.textContent=o.airline+(o.via?', via '+o.via:'');bb.textContent=aud(o.price);li.append(sp,bb);ul.appendChild(li)});
+    const sr=$('flySrc');sr.textContent='';(v.src||[]).slice(0,3).forEach((u,i)=>{if(!/^https:\/\//.test(u))return;sr.append(i?' · ':'Sources: ');const l=document.createElement('a');l.href=u;l.target='_blank';l.rel='noopener';l.textContent=(()=>{try{return new URL(u).hostname.replace(/^www\./,'')}catch(e){return 'link'}})();sr.appendChild(l)})}
+  else{$('flyRange').textContent='Not checked yet';$('flyWhen').textContent='';$('flyOpts').innerHTML='';$('flySrc').textContent=''}
+  if(ks.length){const t=document.createElement('table');t.className='fh';t.innerHTML='<thead><tr><th>Checked</th><th>Lowest</th><th>Typical high</th><th>Travel dates</th></tr></thead>';const tb=document.createElement('tbody');
+    ks.slice(0,30).forEach(k=>{const x=flights[k],tr=document.createElement('tr');[fmtD(k),aud(x.low),aud(x.high),x.out?fmtD(x.out).replace(/ \d{4}$/,'')+' – '+fmtD(x.back):''].forEach(c=>{const td=document.createElement('td');td.textContent=c;tr.appendChild(td)});tb.appendChild(tr)});
+    t.appendChild(tb);$('flyHist').replaceChildren(t)}}
+async function checkFly(manual){if(flyBusy)return;const er=$('flyErr');er.hidden=true;
+  if(smp===undefined){try{smp=await window.claude?.use?.('sample')}catch(e){smp=null}}
+  if(!smp){if(manual){er.textContent='Price checks only work on the claude.ai page.';er.hidden=false}return}
+  flyBusy=true;$('flyGo').disabled=true;$('flyGo').textContent='Checking…';
+  try{let web=false;try{const lim=await smp.limits();web=!!(lim&&lim.webSearch)}catch(e){}
+    if(!web){if(manual){er.textContent='Web search isn\'t available right now, so live prices can\'t be checked.';er.hidden=false}return}
+    const[a,b]=flyTrip();
+    const v=await smp.json('Search the web for current return economy airfares for one adult from Sydney (SYD) to Fukuoka (FUK), Japan, departing '+a+' and returning '+b+' (or the nearest dates with published fares). Use flight search and airline sites. Prices in Australian dollars, per person, return.\nReturn only JSON: {"low":number,"high":number,"cheap":"airline and route of the cheapest fare, short","opts":[{"airline":"...","via":"connection city","price":number}],"src":["https URLs you used"]}. low = cheapest realistic fare found, high = typical upper fare for normal one-stop options. Up to 4 opts, cheapest first.',{webSearch:true});
+    const lo=+(v&&v.low),hi=+(v&&v.high);
+    if(!(lo>=300&&hi>=lo&&hi<=15000))throw{code:'bad'};
+    const rec={date:today(),low:lo,high:hi,cheap:String(v.cheap||'').slice(0,120),out:a,back:b,at:Date.now(),
+      opts:(Array.isArray(v.opts)?v.opts:[]).filter(o=>o&&+o.price>=300&&+o.price<=15000).slice(0,4).map(o=>({airline:String(o.airline||'').slice(0,60),via:String(o.via||'').slice(0,40),price:+o.price})),
+      src:(Array.isArray(v.src)?v.src:[]).filter(u=>typeof u==='string'&&/^https:\/\//.test(u)).slice(0,3)};
+    flights[rec.date]=rec;renderFly();
+    if(db){await db.doc('flights/'+rec.date).set(rec)}else{try{localStorage.setItem(LF,JSON.stringify(flights))}catch(e){}}}
+  catch(e){er.textContent=e&&e.code==='rate_limited'?'Too many checks just now. Try again later.':e&&e.code==='not_granted'?'Price check was not allowed.':'Couldn\'t get prices this time. Try again later.';er.hidden=false}
+  finally{flyBusy=false;$('flyGo').disabled=false;$('flyGo').textContent='Check prices now'}}
+function autoFly(){if(!flyReady||flyTried||flights[today()])return;flyTried=true;checkFly(false)}
+$('flyGo').onclick=()=>checkFly(true);
 $('kdX').onclick=()=>$('dKeys').close();
 $('faX').onclick=()=>$('dAdd').close();
 $('f-pick').onclick=()=>{$('dAdd').close();picking=true;$('map').classList.add('picking');$('pickbar').hidden=false;$('map').scrollIntoView({behavior:'smooth',block:'nearest'})};
@@ -725,7 +793,7 @@ $('fAdd').addEventListener('submit',async e=>{e.preventDefault();const name=$('f
   put({id,name,cat:$('f-cat').value,day:+$('f-day').value,note:$('f-note').value.trim(),addr:$('f-addr').value.trim(),lat:loc?loc[0]:null,lon:loc?loc[1]:null,at:old?.at||Date.now()});
   $('fAdd').reset();$('f-res').textContent='';$('dAdd').close();});
 $('tU').onclick=()=>{if(undoFn){undoFn();undoFn=null}$('toast').hidden=true};
-$('start').addEventListener('change',async()=>{const v=$('start').value;if(v===start)return;start=v;renderDates();
+$('start').addEventListener('change',async()=>{const v=$('start').value;if(v===start)return;start=v;renderDates();renderFly();
   if(db){try{await db.doc('trip/settings').set({start:v})}catch(e){toast('Could not save the date')}}else{try{localStorage.setItem(LS+'-start',v)}catch(e){}}});
 connect();
 }
