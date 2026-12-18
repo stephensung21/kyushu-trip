@@ -29,6 +29,24 @@ python -m http.server 8000
 
 Then open http://localhost:8000. Saved places and notes use the browser's localStorage when run locally.
 
+## Saving on GitHub Pages
+
+Opened with a trip key in the link (`#k=...`), the page saves places, notes and settings to Firebase Firestore under `trips/<key>/`. The key is not stored in this repo; anyone with the full link can read and edit the trip. Without a key, data stays in the browser. On claude.ai the page uses Claude's own database instead.
+
+Firestore rules (Firestore → Rules):
+
+```
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /trips/{key}/{col}/{id} {
+      allow read, write: if key.size() >= 24
+        && col in ['places', 'notes', 'hidden', 'settings', 'flights'];
+    }
+  }
+}
+```
+
 ## Data
 
 Road and street data © OpenStreetMap contributors, available under the ODbL.

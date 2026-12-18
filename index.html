@@ -714,9 +714,22 @@ function goLocal(why){local=true;db=null;try{places=JSON.parse(localStorage.getI
   try{notes=JSON.parse(localStorage.getItem(LN)||'{}')||{}}catch(e){notes={}}renderNotes();
   try{flights=JSON.parse(localStorage.getItem(LF)||'{}')||{}}catch(e){flights={}}flyReady=true;renderFly();autoFly();
   $('sync').textContent=why;renderMine();renderDates()}
+/* ---------- Firebase (GitHub Pages copy): data lives under a secret trip key from the link ---------- */
+const FB={apiKey:"AIzaSyBoQEn4O6RP6AlhW4eXUiLrOWsubCGhnHc",authDomain:"kyushu-trip-71643.firebaseapp.com",projectId:"kyushu-trip-71643",storageBucket:"kyushu-trip-71643.firebasestorage.app",messagingSenderId:"895130719724",appId:"1:895130719724:web:92f68e9b509959e61cdcc9"};
+function tripKey(){const m=/[#&]k=([A-Za-z0-9_-]{24,64})/.exec(location.hash);
+  try{if(m){localStorage.setItem('kyushu-trip-key',m[1]);return m[1]}return localStorage.getItem('kyushu-trip-key')||''}catch(e){return m?m[1]:''}}
+async function fireDb(){const key=tripKey();if(!key||/^__/.test(FB.apiKey))return null;
+  const V='https://www.gstatic.com/firebasejs/10.12.2/';
+  const [{initializeApp},F]=await Promise.all([import(V+'firebase-app.js'),import(V+'firebase-firestore.js')]);
+  const fs=F.initializeFirestore(initializeApp(FB),{ignoreUndefinedProperties:true});
+  const base='trips/'+key+'/',path=p=>{const[a,b]=p.split('/');return base+(a==='trip'?'settings':a)+'/'+b};
+  const wrapDoc=d=>({id:d.id,exists:d.exists(),data:()=>d.data()});
+  return{collection:c=>({onSnapshot:(ok,bad)=>F.onSnapshot(F.collection(fs,base+c),q=>ok({docs:q.docs.map(wrapDoc)}),bad)}),
+    doc:p=>{const r=F.doc(fs,path(p));return{set:v=>F.setDoc(r,v),delete:()=>F.deleteDoc(r),onSnapshot:(ok,bad)=>F.onSnapshot(r,d=>ok(wrapDoc(d)),bad)}}}}
 async function connect(){
   let timer=setTimeout(()=>{$('sync').textContent='Still connecting to saved places…'},10000);
   let ns=null;try{ns=await window.claude?.use?.('db')}catch(e){}
+  if(!ns){try{ns=await fireDb()}catch(e){ns=null}}
   if(!ns){clearTimeout(timer);goLocal('Saved on this device only');return}
   db=ns;
   db.collection('places').onSnapshot(s=>{clearTimeout(timer);const next={};s.docs.forEach(d=>{const v=d.data();const id=v.id||d.id;next[id]={...v,id}});places=next;renderMine();$('sync').textContent='Places saved to your trip'},
