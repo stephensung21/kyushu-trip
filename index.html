@@ -60,7 +60,10 @@ header p{margin:.4rem 0 0;color:var(--hmute);max-width:62ch}
 .k{border-radius:10px;padding:8px 12px;font-size:14px;background:var(--bg);border:1px solid var(--line)}
 .k.warn{border-color:var(--accent);color:var(--accent);font-weight:700}
 .k.ok{border-color:var(--sight)}
-#sync{font-size:13px;color:var(--mute)}
+#sync{font-size:13px;color:var(--mute);max-width:46ch}
+#sync.warn{color:var(--accent);font-weight:700}
+.plan .share{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
+.plan .share .btn{background:var(--bg);border:1px solid var(--line);font-size:14px}
 
 main .in{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:28px;padding-block:24px}
 @media(max-width:940px){main .in{grid-template-columns:minmax(0,1fr)}}
@@ -247,7 +250,7 @@ footer{padding-block:20px;color:var(--mute);font-size:13px}
 <section class="plan g"><div class="in">
   <label for="start">Trip start (Day 1)<input type="date" id="start"></label>
   <div id="keys"><span class="k">Pick a start date to see weekdays, booking dates and clashes.</span></div>
-  <span id="sync">Connecting…</span>
+  <div class="share"><span id="sync" role="status">Connecting…</span><button type="button" class="btn" id="shareBtn" hidden>Copy trip link</button></div>
 </div></section>
 
 <main class="g"><div class="in">
@@ -826,11 +829,18 @@ async function fireDb(){const key=tripKey();if(!key||/^__/.test(FB.apiKey))retur
   const wrapDoc=d=>({id:d.id,exists:d.exists(),data:()=>d.data()});
   return{collection:c=>({onSnapshot:(ok,bad)=>F.onSnapshot(F.collection(fs,base+(c==='trip'?'settings':c)),q=>ok({docs:q.docs.map(wrapDoc)}),bad)}),
     doc:p=>{const r=F.doc(fs,path(p));return{set:v=>F.setDoc(r,v),delete:()=>F.deleteDoc(r),onSnapshot:(ok,bad)=>F.onSnapshot(r,d=>ok(wrapDoc(d)),bad)}}}}
+// The key is only in the link and this browser, so the plain address shows an empty trip. This copies the full link.
+$('shareBtn').onclick=async()=>{const u=location.origin+location.pathname+'#k='+tripKey();
+  try{await navigator.clipboard.writeText(u);toast('Trip link copied. Anyone with it can see and edit the trip.')}catch(e){prompt('Copy this trip link. Anyone with it can see and edit the trip.',u)}};
+// Opening a trip link in a tab that already shows the page only changes the part after #, so reload to connect.
+const bootKey=tripKey();addEventListener('hashchange',()=>{if(tripKey()!==bootKey)location.reload()});
 async function connect(){
   let timer=setTimeout(()=>{$('sync').textContent='Still connecting to saved places…'},10000);
   let ns=null;try{ns=await window.claude?.use?.('db')}catch(e){}
+  const own=!!ns,key=own?'':tripKey();
   if(!ns){try{ns=await fireDb()}catch(e){ns=null}}
-  if(!ns){clearTimeout(timer);goLocal('Saved on this device only');return}
+  if(!ns){clearTimeout(timer);goLocal(key?'Could not reach the shared trip. Check your connection and refresh. Changes now save on this device only.':'This isn\'t the shared trip. Ask for the full trip link to see saved places. Changes now save on this device only.');$('sync').classList.add('warn');return}
+  if(!own)$('shareBtn').hidden=false;
   db=ns;
   db.collection('places').onSnapshot(s=>{clearTimeout(timer);const next={};s.docs.forEach(d=>{const v=d.data();const id=v.id||d.id;next[id]={...v,id}});places=next;renderMine();$('sync').textContent='Places saved to your trip'},
     e=>{clearTimeout(timer);$('sync').textContent='Could not load saved places'});
