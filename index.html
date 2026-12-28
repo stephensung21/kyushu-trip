@@ -150,6 +150,10 @@ ul.items{list-style:none;margin:0;padding:0;display:grid;gap:6px}
 .tips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .tip{border:1px solid var(--accent);color:var(--accent);background:color-mix(in srgb,var(--accent) 7%,var(--bg));border-radius:10px;padding:7px 12px;font-size:14px;font-weight:700;min-height:40px;text-align:left}
 .it.mine{flex-wrap:wrap}
+.grip{border:0;background:none;color:var(--mute);width:32px;min-height:44px;margin:-6px -4px -6px -8px;padding:0;font-size:18px;line-height:1;border-radius:8px;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.grip:hover{color:var(--ink)}
+.it.lift{position:relative;z-index:2;border-style:solid;box-shadow:0 6px 18px rgb(0 0 0/.18)}
+.it.lift .grip{cursor:grabbing}
 .it.mine .tx{flex:1 1 150px}
 .it .tx small.lg{color:var(--ink)}
 .md{border:1px solid var(--line);border-radius:8px;min-height:40px;padding:4px 6px;font-size:13px;color:inherit;background:var(--bg)}
@@ -260,7 +264,7 @@ footer{padding-block:20px;color:var(--mute);font-size:13px}
       <span><svg viewBox="0 0 30 8"><line x1="2" y1="4" x2="28" y2="4" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-dasharray=".1 5"/></svg>Walk (my places)</span>
       <span><svg viewBox="0 0 30 8"><line x1="2" y1="4" x2="28" y2="4" stroke="currentColor" stroke-width="3" stroke-dasharray="10 4"/></svg>Bus (my places)</span>
     </div>
-    <p class="hint">Scroll or pinch to zoom, drag to move. Main roads appear as you zoom in; local streets show around each stop when zoomed right in. Pick a day to zoom to it. Give your places a location and they appear on the map, linked in visiting order. Set Walk, Bus or Car on each place, then press Route my places.</p>
+    <p class="hint">Scroll or pinch to zoom, drag to move. Main roads appear as you zoom in; local streets show around each stop when zoomed right in. Pick a day to zoom to it. Give your places a location and they appear on the map, linked in visiting order. Set Walk, Bus or Car on each place, then press Route my places. Drag ⠿ to change the order.</p>
   </div>
   <div>
     <div class="bar" id="cats"><b>Show</b></div>
@@ -690,14 +694,39 @@ const LR='kyushu-routes-v1',WALK_MAX=1500,MODES={auto:'Auto',walk:'Walk',bus:'Bu
 let myRoutes={};const rtBusy={},rtErr={};
 const modeOf=p=>p.mode==='walk'||p.mode==='bus'||p.mode==='car'?p.mode:'auto';
 const metres=(a,b)=>dist(a,b)*111195;
-// nearest-neighbour walk from the closest stop of that day
-function dayLegs(n){const ps=Object.values(places).filter(p=>(+p.day||0)===n&&hasLoc(p)).sort((a,b)=>(a.at||0)-(b.at||0));
-  if(!n||!ps.length)return[];
-  let rest=[...ps],best=null;for(const id of DAYS[n].st)for(const p of rest){const d=dist(S[id],[p.lat,p.lon]);if(!best||d<best[0])best=[d,S[id],p]}
-  const out=[];let from=[best[1][0],best[1][1]],name=best[1][2],cur=best[2];
-  while(cur){const to=[cur.lat,cur.lon];out.push({p:cur,from,to,name,mode:modeOf(cur)});rest=rest.filter(x=>x!==cur);from=to;name=cur.name;let nb=null;
-    for(const p of rest){const d=dist(to,[p.lat,p.lon]);if(!nb||d<nb[0])nb=[d,p]}cur=nb&&nb[1]}
-  return out}
+const hasOrd=p=>Number.isFinite(p.ord),byOrd=(a,b)=>(hasOrd(a)?a.ord:1e9)-(hasOrd(b)?b.ord:1e9)||(a.at||0)-(b.at||0);
+const nearStop=(n,p)=>DAYS[n].st.map(id=>[dist(S[id],[p.lat,p.lon]),S[id]]).reduce((a,b)=>b[0]<a[0]?b:a);
+// Places in visiting order: the dragged order if there is one, otherwise nearest first from the closest stop of that day.
+function dayOrder(n){const all=Object.values(places).filter(p=>(+p.day||0)===n).sort(byOrd);if(!n||all.some(hasOrd))return all;
+  let rest=all.filter(hasLoc);const out=[];if(!rest.length)return all;
+  const pick=d=>rest.reduce((a,p)=>d(p)<d(a)?p:a);let cur=pick(p=>nearStop(n,p)[0]);
+  while(cur){out.push(cur);rest=rest.filter(x=>x!==cur);const c=[cur.lat,cur.lon];cur=rest.length?pick(p=>dist(c,[p.lat,p.lon])):null}
+  return[...out,...all.filter(p=>!hasLoc(p))]}
+function dayLegs(n){const ps=n?dayOrder(n).filter(hasLoc):[];if(!ps.length)return[];
+  const st=nearStop(n,ps[0])[1];let from=[st[0],st[1]],name=st[2];
+  return ps.map(p=>{const l={p,from,to:[p.lat,p.lon],name,mode:modeOf(p)};from=l.to;name=p.name;return l})}
+/* drag to reorder: neighbours move around the dragged item, so it keeps the pointer */
+let drag=null;
+function stepItem(li,dir){let x=li;const mv=[];do{x=dir>0?x.nextElementSibling:x.previousElementSibling;if(!x)return false;mv.push(x)}while(!x.offsetParent);
+  mv.forEach(e=>dir>0?li.before(e):li.after(e));return true}
+function dragTo(y){const li=drag.li;drag.y=y;const place=()=>{li.style.transform='';const t=y-drag.off-li.getBoundingClientRect().top;li.style.transform='translateY('+t+'px)'};
+  for(let i=0;i<200;i++){li.style.transform='';const r=li.getBoundingClientRect(),top=y-drag.off,vis=d=>{let x=li;do{x=d>0?x.nextElementSibling:x.previousElementSibling}while(x&&!x.offsetParent);return x&&x.getBoundingClientRect()};
+    const dn=vis(1),up=vis(-1);if(dn&&top+r.height>dn.top+dn.height/2&&top>r.top)stepItem(li,1);else if(up&&top<up.top+up.height/2&&top<r.top)stepItem(li,-1);else break}
+  place()}
+function dragScroll(){if(!drag)return;const v=drag.y<110?-1:drag.y>innerHeight-70?1:0;if(v&&drag.moved){scrollBy(0,v*9);dragTo(drag.y)}drag.raf=requestAnimationFrame(dragScroll)}
+function endDrag(save){if(!drag)return;const d=drag;drag=null;cancelAnimationFrame(d.raf);d.li.style.transform='';d.li.classList.remove('lift');
+  if(save&&d.moved)saveOrder(d.ul);else renderMine()}
+async function saveOrder(ul){const ids=[...ul.children].map(l=>l.dataset.id),n=+ul.id.slice(5);if(ids.join()===dayOrder(n).map(p=>p.id).join()){renderMine();return}
+  const ch=ids.map((id,i)=>places[id]&&places[id].ord!==i?{...places[id],ord:i}:null).filter(Boolean);ch.forEach(p=>places[p.id]=p);renderMine();
+  if(db){try{await Promise.all(ch.map(p=>db.doc('places/'+p.id).set(p)))}catch(e){toast('Could not save the order — try again')}}else saveLocal()}
+document.addEventListener('pointerdown',e=>{const g=e.target.closest&&e.target.closest('.grip');if(!g||e.button||drag)return;const li=g.closest('li');
+  g.setPointerCapture(e.pointerId);drag={li,ul:li.parentElement,id:e.pointerId,off:e.clientY-li.getBoundingClientRect().top,y:e.clientY,y0:e.clientY,moved:false};li.classList.add('lift');dragScroll()});
+document.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;if(!drag.moved&&Math.abs(e.clientY-drag.y0)<4)return;drag.moved=true;dragTo(e.clientY)});
+document.addEventListener('pointerup',e=>{if(drag&&e.pointerId===drag.id)endDrag(true)});
+document.addEventListener('pointercancel',e=>{if(drag&&e.pointerId===drag.id)endDrag(false)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&drag){endDrag(false);return}
+  const g=e.target.closest&&e.target.closest('.grip'),d=e.key==='ArrowDown'?1:e.key==='ArrowUp'?-1:0;if(!g||!d||drag)return;e.preventDefault();const li=g.closest('li'),id=li.dataset.id;
+  if(stepItem(li,d)){saveOrder(li.parentElement);document.querySelector('li[data-id="'+CSS.escape(id)+'"] .grip')?.focus()}});
 const legSig=L=>L.map(l=>ll(l.from)+'>'+ll(l.to)+':'+l.mode).join('|');
 function savedLegs(n,L){const r=myRoutes[n];if(!r||r.sig!==legSig(L))return null;
   try{const a=JSON.parse(r.legs);if(!Array.isArray(a)||a.length!==L.length)return null;
@@ -733,7 +762,7 @@ async function routeDay(n){const L=dayLegs(n);if(!L.length||rtBusy[n])return;rtB
     if(db){try{await db.doc('trip/route-'+n).set(rec)}catch(e){toast('Could not save the route')}}else try{localStorage.setItem(LR,JSON.stringify(myRoutes))}catch(e){}}
   catch(e){rtErr[n]='Couldn\'t get a route. Try again in a minute.'}
   finally{rtBusy[n]=false;renderMine()}}
-function renderMine(){
+function renderMine(){if(drag)return; // endDrag renders
   const info={};let routes='',pins='';
   const line=(n,m,pts)=>'<polyline class="leg mr '+m+'" data-d="'+n+'" stroke="'+COL[n]+'" points="'+pts+'"/>',flat=a=>a.map(c=>P(c).join(',')).join(' ');
   for(let n=0;n<=11;n++){
@@ -742,18 +771,18 @@ function renderMine(){
     const box=$('rt-'+n);if(box){box.hidden=!L.length;const b=box.querySelector('button'),bad=!!R&&R.some(r=>r.m==='none');
       b.disabled=!!rtBusy[n];b.hidden=!!R&&!bad&&!rtBusy[n];b.textContent=rtBusy[n]?'Routing…':bad?'Try again':myRoutes[n]?'Update route':'Route my places';
       const ok=(R||[]).filter(r=>r.m!=='none');
-      $('rs-'+n).textContent=rtErr[n]||(R?(ok.length?'Total '+fMin(ok.reduce((a,r)=>a+r.t,0))+' · '+fKm(ok.reduce((a,r)=>a+r.d,0))+(bad?', without the parts that have no route':'')+'.':'')+(ok.some(r=>r.m==='bus')?' Bus times are driving time only. Open Directions for the real bus.':''):myRoutes[n]&&!rtBusy[n]?'Places changed since the last route.':'')}
+      $('rs-'+n).textContent=rtErr[n]||(R?(ok.length?'Total '+fMin(ok.reduce((a,r)=>a+r.t,0))+' · '+fKm(ok.reduce((a,r)=>a+r.d,0))+(bad?', without the parts that have no route':'')+'.':'')+(ok.some(r=>r.m==='bus')?' Bus times are driving time only. Open Directions for the real bus.':''):myRoutes[n]&&!rtBusy[n]?'Places or their order changed since the last route.':'')}
     for(const p of Object.values(places).filter(p=>(+p.day||0)===n&&hasLoc(p)).sort((a,b)=>(a.at||0)-(b.at||0))){const[x,y]=P([p.lat,p.lon]),c=CATS[p.cat]?p.cat:'sight';
       pins+='<g class="pm" data-c="'+c+'" data-day="'+n+'" data-edit="'+esc(p.id)+'" '+at(x,y)+'><g class="s"><rect x="-5.5" y="-5.5" width="11" height="11" rx="2.5" transform="rotate(45)"/><text class="lb" x="10" y="4">'+esc(p.name)+'</text></g></g>'}
   }
   const g=$('gMine');if(g){g.innerHTML=routes+pins;markSel()}
   for(let n=0;n<=11;n++){
-    const list=Object.values(places).filter(p=>(+p.day||0)===n).sort((a,b)=>(a.at||0)-(b.at||0));
+    const list=dayOrder(n);
     $('mine-'+n).innerHTML=list.map(p=>{const c=CATS[p.cat]?p.cat:'sight',l=info[p.id],r=l&&l.r,tm=l&&GM[r&&GM[r.m]?r.m:l.mode];
       const dir=hasLoc(p)?(l?'https://www.google.com/maps/dir/?api=1&origin='+ll(l.from)+'&destination='+ll(l.to)+(tm?'&travelmode='+tm:''):'https://www.google.com/maps/search/?api=1&query='+ll([p.lat,p.lon])):'';
       const leg=r?'<small class="lg">'+(r.m==='none'?'No '+(l.mode==='walk'?'walking ':'')+'route found':MODES[r.m]+' '+fMin(r.t)+(r.m==='bus'?'+':'')+' · '+fKm(r.d)+(r.f?', includes ferry':''))+' from '+esc(l.name)+'</small>':'';
       const md=l?'<select class="md" data-mode="'+esc(p.id)+'" aria-label="How to get to '+esc(p.name)+'">'+Object.entries(MODES).map(([k,v])=>'<option value="'+k+'"'+(k===l.mode?' selected':'')+'>'+v+'</option>').join('')+'</select>':'';
-      return '<li class="it mine" data-c="'+c+'"><div class="tx" data-edit="'+esc(p.id)+'" role="button" tabindex="0">'+esc(p.name)+leg+(p.addr?'<small>'+esc(p.addr)+'</small>':'')+(p.note?'<small>'+esc(p.note)+'</small>':'')+'</div><span class="tag"><i></i>'+CATS[c]+'</span>'+md+(dir?'<a class="dir" href="'+dir+'">'+(l?'Directions':'Map')+'</a>':'')+'<button class="x" data-rm="'+esc(p.id)+'" aria-label="Remove '+esc(p.name)+'">Remove</button></li>'}).join('');
+      return '<li class="it mine" data-id="'+esc(p.id)+'" data-c="'+c+'">'+(list.length>1?'<button type="button" class="grip" aria-label="Move '+esc(p.name)+'. Drag, or press the up and down arrow keys.">⠿</button>':'')+'<div class="tx" data-edit="'+esc(p.id)+'" role="button" tabindex="0">'+esc(p.name)+leg+(p.addr?'<small>'+esc(p.addr)+'</small>':'')+(p.note?'<small>'+esc(p.note)+'</small>':'')+'</div><span class="tag"><i></i>'+CATS[c]+'</span>'+md+(dir?'<a class="dir" href="'+dir+'">'+(l?'Directions':'Map')+'</a>':'')+'<button class="x" data-rm="'+esc(p.id)+'" aria-label="Remove '+esc(p.name)+'">Remove</button></li>'}).join('');
     const mh=$('mh-'+n);if(mh)mh.hidden=!list.length}
 }
 function parseLoc(s){s=(s||'').trim();if(!s)return null;
@@ -917,8 +946,8 @@ $('fAdd').addEventListener('submit',async e=>{e.preventDefault();const name=$('f
   if(loc===false){showErr('Those coordinates are outside Kyushu. Use latitude, longitude, e.g. 33.5902, 130.4017.');return}
   if(loc==='text'){loc=await find();if(!loc)return}
   const id=$('f-id').value||('p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6));
-  const old=places[id];
-  put({id,name,cat:$('f-cat').value,day:+$('f-day').value,note:$('f-note').value.trim(),addr:$('f-addr').value.trim(),lat:loc?loc[0]:null,lon:loc?loc[1]:null,mode:old?.mode||'auto',at:old?.at||Date.now()});
+  const old=places[id],keep=old&&hasOrd(old)&&(+old.day||0)===+$('f-day').value;
+  put({...(keep?{ord:old.ord}:{}),id,name,cat:$('f-cat').value,day:+$('f-day').value,note:$('f-note').value.trim(),addr:$('f-addr').value.trim(),lat:loc?loc[0]:null,lon:loc?loc[1]:null,mode:old?.mode||'auto',at:old?.at||Date.now()});
   $('fAdd').reset();$('f-res').textContent='';$('dAdd').close();});
 $('tU').onclick=()=>{if(undoFn){undoFn();undoFn=null}$('toast').hidden=true};
 $('start').addEventListener('change',async()=>{const v=$('start').value;if(v===start)return;start=v;renderDates();renderFly();

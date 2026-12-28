@@ -53,7 +53,7 @@ On claude.ai, **Find** asks Claude. Elsewhere it sends the search text to [Photo
 
 ## Routes between your own places
 
-Each scheduled place with a location has a travel mode: Auto, Walk, Bus or Car. **Route my places** then routes that day using [OSRM](https://project-osrm.org) (driving) and [FOSSGIS](https://routing.openstreetmap.de) (walking). Auto walks up to 1.5 km and drives beyond that. Bus follows the driving route, because there is no free bus routing for Japan. Only coordinates are sent. Routes are saved with the trip as `settings/route-<day>`.
+Drag places by the ⠿ handle to set the visiting order. A day that has never been dragged goes nearest first. Each scheduled place with a location has a travel mode: Auto, Walk, Bus or Car. **Route my places** then routes that day using [OSRM](https://project-osrm.org) (driving) and [FOSSGIS](https://routing.openstreetmap.de) (walking). Auto walks up to 1.5 km and drives beyond that. Bus follows the driving route, because there is no free bus routing for Japan. Only coordinates are sent. Routes are saved with the trip as `settings/route-<day>`.
 
 ## Data
 
