@@ -20,11 +20,11 @@
 [hidden]{display:none!important}
 .dbar{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--head);padding-block:10px;box-shadow:0 1px 0 #d6dcf2,0 6px 16px rgba(90,90,140,.10)}
 body::before{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area-inset-top,0px);background:var(--head);z-index:6}
-.dbar .in{display:flex;gap:10px;align-items:center}
-.dbar .pills{margin-top:0;flex:1;padding-bottom:0;scrollbar-width:none}.dbar .pills::-webkit-scrollbar{display:none}
-.keybtn{flex:none;border:0;border-radius:999px;background:var(--accent);color:#fff;font-weight:700;font-size:14px;min-height:40px;padding:8px 16px}
+.dbar .in{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.dbar .pills{margin-top:0;flex:1 0 100%;flex-wrap:wrap;padding-bottom:0;scrollbar-width:none}.dbar .pills::-webkit-scrollbar{display:none}
+.keybtn{order:-1;flex:none;border:0;border-radius:999px;background:var(--accent);color:#fff;font-weight:700;font-size:14px;min-height:40px;padding:8px 16px}
 .keybtn.fly{background:var(--sel)}
-@media(max-width:600px){.dbar .in{flex-wrap:wrap}.keybtn{order:-1;flex:1 1 auto;padding-inline:10px;white-space:nowrap}.dbar .pills{flex:1 0 100%}}
+@media(max-width:600px){.keybtn{flex:1 1 auto;padding-inline:10px;white-space:nowrap}.dbar .pills{flex-wrap:nowrap}}
 #dKeys{max-width:min(920px,calc(100vw - 24px));max-height:88vh;overflow:auto}
 .kd{padding:0 clamp(16px,3vw,26px) 24px}
 .kdh{display:flex;justify-content:space-between;align-items:center;gap:12px;position:sticky;top:0;background:var(--bg);padding-block:16px 4px;z-index:1}
@@ -47,7 +47,9 @@ header p{margin:.4rem 0 0;color:var(--hmute);max-width:62ch}
 .pills{display:flex;gap:6px;overflow-x:auto;margin-top:18px;padding-bottom:4px;scrollbar-width:thin}
 .pills button{flex:none;border:0;border-radius:999px;padding:8px 14px;min-height:40px;background:var(--pill);color:var(--hink);font-weight:700;font-size:14px;display:flex;gap:6px;align-items:center}
 .pills button i{width:10px;height:10px;border-radius:50%;background:var(--c,#fff)}
-.pills button small{font-weight:400;opacity:.8}
+.pills button span{text-align:left;line-height:1.15;white-space:nowrap}
+.pills button small{display:block;font-size:12px;font-weight:400;opacity:.8}
+.pills button small:empty{display:none}
 .pills button[aria-pressed=true]{background:var(--sel);color:#fff}
 
 .plan{background:var(--card);border-bottom:1px solid var(--line);padding-block:16px}
@@ -62,11 +64,11 @@ header p{margin:.4rem 0 0;color:var(--hmute);max-width:62ch}
 
 main .in{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:28px;padding-block:24px}
 @media(max-width:940px){main .in{grid-template-columns:minmax(0,1fr)}}
-.mapbox{position:sticky;top:calc(86px + env(safe-area-inset-top,0px));align-self:start}
+.mapbox{position:sticky;top:calc(var(--bar,110px) + 26px + env(safe-area-inset-top,0px));align-self:start}
 @media(max-width:940px){.mapbox{position:static}}
 .mapwrap{position:relative;overflow:hidden;border-radius:16px;isolation:isolate}
 #map{transform-origin:0 0}#map.moving{will-change:transform}
-#map{width:100%;height:auto;display:block;border-radius:16px;background:var(--sea);max-height:calc(100vh - 170px);touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:grab}
+#map{width:100%;height:auto;display:block;border-radius:16px;background:var(--sea);max-height:calc(100vh - var(--bar,110px) - 110px);touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:grab}
 #map.zoomed{touch-action:none}
 #map.picking{cursor:crosshair}
 #map .land{fill:var(--land);stroke:var(--coast);stroke-width:calc(var(--k,1)*.8px);stroke-linejoin:round}
@@ -128,8 +130,7 @@ body[data-f=food] .pm:not([data-c=food]),body[data-f=fun] .pm:not([data-c=fun]),
 [data-c=food]{--cc:var(--food)}[data-c=fun]{--cc:var(--fun)}[data-c=shop]{--cc:var(--shop)}[data-c=sight]{--cc:var(--sight)}
 body[data-f=food] .it:not([data-c=food]),body[data-f=fun] .it:not([data-c=fun]),body[data-f=shop] .it:not([data-c=shop]),body[data-f=sight] .it:not([data-c=sight]){display:none}
 
-.day{border-top:1px solid var(--line);padding:18px 0 20px;scroll-margin-top:calc(84px + env(safe-area-inset-top,0px))}
-@media(max-width:600px){.day{scroll-margin-top:calc(124px + env(safe-area-inset-top,0px))}}
+.day{border-top:1px solid var(--line);padding:18px 0 20px;scroll-margin-top:calc(var(--bar,110px) + 14px + env(safe-area-inset-top,0px))}
 .day.sel{background:linear-gradient(90deg,color-mix(in srgb,var(--c) 10%,transparent),transparent 70%);border-radius:12px;padding-inline:12px;margin-inline:-12px}
 .dh{display:flex;gap:12px;align-items:flex-start}
 .num{flex:none;width:46px;height:46px;border-radius:12px;background:color-mix(in srgb,var(--c) 30%,#fff);color:var(--ink);box-shadow:inset 0 0 0 2px var(--c);display:grid;place-items:center;font-weight:900;font-size:20px;border:0}
@@ -617,7 +618,7 @@ function pickMarker(g){const ds=g.dataset.days.split(' ').map(Number);if(!ds[0])
 /* ---------- days ---------- */
 let sel=0,start='';
 function renderDays(){
-  $('pills').innerHTML='<button data-d="0" aria-pressed="true">All days</button>'+DAYS.slice(1).map((D,i)=>'<button data-d="'+(i+1)+'" aria-pressed="false" style="--c:'+COL[i+1]+'"><i></i>Day '+(i+1)+' <small class="pd"></small></button>').join('');
+  $('pills').innerHTML='<button data-d="0" aria-pressed="true">All days</button>'+DAYS.slice(1).map((D,i)=>'<button data-d="'+(i+1)+'" aria-pressed="false" style="--c:'+COL[i+1]+'"><i></i><span>Day '+(i+1)+'<small class="pd"></small></span></button>').join('');
   $('days').innerHTML=DAYS.slice(1).map((D,i)=>{const n=i+1;
     return '<section class="day" id="day-'+n+'" style="--c:'+COL[n]+'"><div class="dh"><button class="num" data-d="'+n+'" aria-label="Show day '+n+' on map">'+n+'</button><div><h2>'+D.t+'</h2><div class="dt" id="dt-'+n+'"></div></div></div>'
     +'<div class="meta"><span>'+D.d+'</span>'+(n<11?'<span class="zz">Sleep: '+D.sl+'</span>':'')+(n>=3&&n<=10?'<span>Car</span>':'')+'</div>'
@@ -713,14 +714,15 @@ function dayLegs(n){const ps=n?dayOrder(n).filter(hasLoc):[];if(!ps.length)retur
   const st=nearStop(n,ps[0])[1];let from=[st[0],st[1]],name=st[2];
   return ps.map(p=>{const l={p,from,to:[p.lat,p.lon],name,mode:modeOf(p)};from=l.to;name=p.name;return l})}
 /* drag to reorder: neighbours move around the dragged item, so it keeps the pointer */
-let drag=null;
+let drag=null,barH=110;
+new ResizeObserver(()=>{barH=document.querySelector('.dbar').offsetHeight;document.documentElement.style.setProperty('--bar',barH+'px')}).observe(document.querySelector('.dbar'));
 function stepItem(li,dir){let x=li;const mv=[];do{x=dir>0?x.nextElementSibling:x.previousElementSibling;if(!x)return false;mv.push(x)}while(!x.offsetParent);
   mv.forEach(e=>dir>0?li.before(e):li.after(e));return true}
 function dragTo(y){const li=drag.li;drag.y=y;const place=()=>{li.style.transform='';const t=y-drag.off-li.getBoundingClientRect().top;li.style.transform='translateY('+t+'px)'};
   for(let i=0;i<200;i++){li.style.transform='';const r=li.getBoundingClientRect(),top=y-drag.off,vis=d=>{let x=li;do{x=d>0?x.nextElementSibling:x.previousElementSibling}while(x&&!x.offsetParent);return x&&x.getBoundingClientRect()};
     const dn=vis(1),up=vis(-1);if(dn&&top+r.height>dn.top+dn.height/2&&top>r.top)stepItem(li,1);else if(up&&top<up.top+up.height/2&&top<r.top)stepItem(li,-1);else break}
   place()}
-function dragScroll(){if(!drag)return;const v=drag.y<140?-1:drag.y>innerHeight-70?1:0;if(v&&drag.moved){scrollBy(0,v*9);dragTo(drag.y)}drag.raf=requestAnimationFrame(dragScroll)}
+function dragScroll(){if(!drag)return;const v=drag.y<barH+30?-1:drag.y>innerHeight-70?1:0;if(v&&drag.moved){scrollBy(0,v*9);dragTo(drag.y)}drag.raf=requestAnimationFrame(dragScroll)}
 function endDrag(save){if(!drag)return;const d=drag;drag=null;cancelAnimationFrame(d.raf);d.li.style.transform='';d.li.classList.remove('lift');
   if(save&&d.moved)saveOrder(d.ul);else renderMine()}
 async function saveOrder(ul){const ids=[...ul.children].map(l=>l.dataset.id),n=+ul.id.slice(5);if(ids.join()===dayOrder(n).map(p=>p.id).join()){renderMine();return}
