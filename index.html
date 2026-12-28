@@ -24,7 +24,7 @@ body::before{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area
 .dbar .pills{margin-top:0;flex:1;padding-bottom:0;scrollbar-width:none}.dbar .pills::-webkit-scrollbar{display:none}
 .keybtn{flex:none;border:0;border-radius:999px;background:var(--accent);color:#fff;font-weight:700;font-size:14px;min-height:40px;padding:8px 16px}
 .keybtn.fly{background:var(--sel)}
-@media(max-width:600px){.dbar .in{flex-wrap:wrap}.keybtn{order:-1;flex:1}}
+@media(max-width:600px){.dbar .in{flex-wrap:wrap}.keybtn{order:-1;flex:1 1 auto;padding-inline:10px;white-space:nowrap}.dbar .pills{flex:1 0 100%}}
 #dKeys{max-width:min(920px,calc(100vw - 24px));max-height:88vh;overflow:auto}
 .kd{padding:0 clamp(16px,3vw,26px) 24px}
 .kdh{display:flex;justify-content:space-between;align-items:center;gap:12px;position:sticky;top:0;background:var(--bg);padding-block:16px 4px;z-index:1}
@@ -129,6 +129,7 @@ body[data-f=food] .pm:not([data-c=food]),body[data-f=fun] .pm:not([data-c=fun]),
 body[data-f=food] .it:not([data-c=food]),body[data-f=fun] .it:not([data-c=fun]),body[data-f=shop] .it:not([data-c=shop]),body[data-f=sight] .it:not([data-c=sight]){display:none}
 
 .day{border-top:1px solid var(--line);padding:18px 0 20px;scroll-margin-top:calc(84px + env(safe-area-inset-top,0px))}
+@media(max-width:600px){.day{scroll-margin-top:calc(124px + env(safe-area-inset-top,0px))}}
 .day.sel{background:linear-gradient(90deg,color-mix(in srgb,var(--c) 10%,transparent),transparent 70%);border-radius:12px;padding-inline:12px;margin-inline:-12px}
 .dh{display:flex;gap:12px;align-items:flex-start}
 .num{flex:none;width:46px;height:46px;border-radius:12px;background:color-mix(in srgb,var(--c) 30%,#fff);color:var(--ink);box-shadow:inset 0 0 0 2px var(--c);display:grid;place-items:center;font-weight:900;font-size:20px;border:0}
@@ -209,6 +210,8 @@ ul.items{list-style:none;margin:0;padding:0;display:grid;gap:6px}
 
 dialog{border:0;border-radius:16px;padding:0;max-width:min(560px,calc(100vw - 32px));width:100%;background:var(--bg);color:var(--ink);box-shadow:0 20px 60px rgba(70,60,110,.22)}
 dialog::backdrop{background:rgba(70,60,110,.28)}
+#dNotes{max-width:min(720px,calc(100vw - 24px));max-height:88vh;overflow:auto}
+#dNotes textarea{min-height:min(48vh,420px)}
 .dlg{padding:22px}
 .dlg h3{font-size:22px;margin-bottom:10px}
 .dlg p,.dlg li{margin:6px 0}
@@ -238,7 +241,7 @@ footer{padding-block:20px;color:var(--mute);font-size:13px}
     <div><b>A$700–1,000</b><span>car hire, 8 days + fuel &amp; tolls</span></div>
   </div>
 </div></header>
-<nav class="dbar g" aria-label="Days"><div class="in"><div class="pills" id="pills"></div><button class="keybtn fly" id="flyBtn">Flights</button><button class="keybtn" id="keyBtn">Key dates &amp; info</button></div></nav>
+<nav class="dbar g" aria-label="Days"><div class="in"><div class="pills" id="pills"></div><button class="keybtn fly" id="flyBtn">Flights</button><button class="keybtn" id="keyBtn">Key dates &amp; info</button><button class="keybtn fly" id="noteBtn">Notes</button></div></nav>
 
 <section class="plan g"><div class="in">
   <label for="start">Trip start (Day 1)<input type="date" id="start"></label>
@@ -391,6 +394,10 @@ footer{padding-block:20px;color:var(--mute);font-size:13px}
 
 <footer class="g"><div class="in">Map outline from the dataofjapan/land prefecture boundaries; roads and streets © OpenStreetMap contributors (ODbL), downloaded Dec 2026. Day routes follow real roads (OSRM routing on OpenStreetMap data); ferries are drawn straight, and lines between your own places are straight until you press Route my places (routing by OSRM and FOSSGIS). Buses are drawn along roads, not their real route. Version of 18 Dec 2026.</div></footer>
 
+<dialog id="dNotes" aria-labelledby="dnT"><div class="kd">
+  <div class="kdh"><h2 id="dnT">Trip notes</h2><button class="btn" id="dnX">Close</button></div>
+  <div class="notes"><label for="note-all">For the whole trip. Each day has its own notes too.</label><textarea id="note-all" data-note="all" maxlength="20000" placeholder="Packing list, bookings, contacts, ideas…"></textarea><span class="ns" id="ns-all" aria-live="polite"></span></div>
+</div></dialog>
 <dialog id="dInfo"><div class="dlg"><h3 id="diT"></h3><div id="diB"></div><div class="btns"><button class="btn pri" id="diC">Got it</button></div></div></dialog>
 
 <dialog id="dAdd"><form class="dlg" id="fAdd">
@@ -676,9 +683,9 @@ function renderInfo(){
 /* ---------- my places (db, else this device) ---------- */
 let db=null,places={},local=false,hid={},undoFn=null;
 const LH='kyushu-hidden-v1',LN='kyushu-notes-v1';let notes={};const nt={};
-function renderNotes(){for(let n=1;n<=11;n++){const ta=$('note-'+n);if(!ta||document.activeElement===ta||nt[n])continue;const v=notes[n]||'';if(ta.value!==v)ta.value=v}}
+function renderNotes(){for(const n of['all',1,2,3,4,5,6,7,8,9,10,11]){const ta=$('note-'+n);if(!ta||document.activeElement===ta||nt[n])continue;const v=notes[n]||'';if(ta.value!==v)ta.value=v}}
 function saveNote(n){clearTimeout(nt[n]);const v=$('note-'+n).value,ns=$('ns-'+n);notes[n]=v;
-  if(db){db.doc('notes/d'+n).set({n:+n,text:v,at:Date.now()}).then(()=>{nt[n]=0;ns.textContent='Saved'}).catch(()=>{nt[n]=0;ns.textContent='Not saved — check your connection and type again'})}
+  if(db){db.doc('notes/d'+n).set({n:n==='all'?n:+n,text:v,at:Date.now()}).then(()=>{nt[n]=0;ns.textContent='Saved'}).catch(()=>{nt[n]=0;ns.textContent='Not saved — check your connection and type again'})}
   else{try{localStorage.setItem(LN,JSON.stringify(notes))}catch(e){}nt[n]=0;ns.textContent='Saved on this device'}}
 function renderHidden(){document.querySelectorAll('li[data-k]').forEach(li=>li.hidden=!!hid[li.dataset.k]);
   for(let n=1;n<=11;n++){const b=document.querySelector('[data-restore="'+n+'"]');if(!b)continue;const c=Object.keys(hid).filter(k=>k.split('-')[0]===String(n)).length;b.hidden=!c;b.textContent='Restore '+c+' removed'}}
@@ -713,7 +720,7 @@ function dragTo(y){const li=drag.li;drag.y=y;const place=()=>{li.style.transform
   for(let i=0;i<200;i++){li.style.transform='';const r=li.getBoundingClientRect(),top=y-drag.off,vis=d=>{let x=li;do{x=d>0?x.nextElementSibling:x.previousElementSibling}while(x&&!x.offsetParent);return x&&x.getBoundingClientRect()};
     const dn=vis(1),up=vis(-1);if(dn&&top+r.height>dn.top+dn.height/2&&top>r.top)stepItem(li,1);else if(up&&top<up.top+up.height/2&&top<r.top)stepItem(li,-1);else break}
   place()}
-function dragScroll(){if(!drag)return;const v=drag.y<110?-1:drag.y>innerHeight-70?1:0;if(v&&drag.moved){scrollBy(0,v*9);dragTo(drag.y)}drag.raf=requestAnimationFrame(dragScroll)}
+function dragScroll(){if(!drag)return;const v=drag.y<140?-1:drag.y>innerHeight-70?1:0;if(v&&drag.moved){scrollBy(0,v*9);dragTo(drag.y)}drag.raf=requestAnimationFrame(dragScroll)}
 function endDrag(save){if(!drag)return;const d=drag;drag=null;cancelAnimationFrame(d.raf);d.li.style.transform='';d.li.classList.remove('lift');
   if(save&&d.moved)saveOrder(d.ul);else renderMine()}
 async function saveOrder(ul){const ids=[...ul.children].map(l=>l.dataset.id),n=+ul.id.slice(5);if(ids.join()===dayOrder(n).map(p=>p.id).join()){renderMine();return}
@@ -857,6 +864,9 @@ document.addEventListener('change',e=>{const id=e.target.dataset&&e.target.datas
 $('diC').onclick=()=>$('dInfo').close();
 document.addEventListener('input',e=>{const n=e.target.dataset&&e.target.dataset.note;if(!n)return;$('ns-'+n).textContent='Saving…';clearTimeout(nt[n]);nt[n]=setTimeout(()=>saveNote(n),800)});
 document.addEventListener('focusout',e=>{const n=e.target.dataset&&e.target.dataset.note;if(n&&nt[n])saveNote(n);else if(n)renderNotes()});
+$('noteBtn').onclick=()=>$('dNotes').showModal();
+$('dnX').onclick=()=>$('dNotes').close();
+$('dNotes').addEventListener('close',()=>{if(nt.all)saveNote('all');else renderNotes()});
 $('keyBtn').onclick=()=>$('dKeys').showModal();
 
 /* ---------- flights: checked once a day on open ---------- */

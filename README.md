@@ -4,7 +4,7 @@ Trip planner for an 11-day road trip around Kyushu: Fukuoka, Yufuin, Kurokawa, A
 
 - Zoomable map with road-following routes, main roads and city streets
 - Day-by-day plan with categories (food, entertainment, shopping, sightseeing)
-- Add, remove and pin your own places; notes for each day
+- Add, remove and pin your own places; notes for each day and for the whole trip
 - Key dates and booking info dialog
 
 ## Files
