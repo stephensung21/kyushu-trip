@@ -51,6 +51,10 @@ service cloud.firestore {
 
 On claude.ai, **Find** asks Claude. Elsewhere it sends the search text to [Photon](https://photon.komoot.io) (venues, OpenStreetMap data) and the [GSI address search](https://msearch.gsi.go.jp/address-search/AddressSearch) (Japanese street addresses). Neither needs a key.
 
+## Routes between your own places
+
+Each scheduled place with a location has a travel mode: Auto, Walk, Bus or Car. **Route my places** then routes that day using [OSRM](https://project-osrm.org) (driving) and [FOSSGIS](https://routing.openstreetmap.de) (walking). Auto walks up to 1.5 km and drives beyond that. Bus follows the driving route, because there is no free bus routing for Japan. Only coordinates are sent. Routes are saved with the trip as `settings/route-<day>`.
+
 ## Data
 
 Road and street data © OpenStreetMap contributors, available under the ODbL.

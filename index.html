@@ -90,6 +90,9 @@ body[data-f=food] .pm:not([data-c=food]),body[data-f=fun] .pm:not([data-c=fun]),
 .locrow{display:flex;flex-wrap:wrap;gap:8px}
 .locrow input{flex:1 1 200px}
 .it a.dir{font-size:13px;color:var(--nemo);font-weight:700;white-space:nowrap;padding:8px}
+#map .leg.mr.car{stroke-width:calc(var(--k,1)*3px);stroke-dasharray:none}
+#map .leg.mr.walk{stroke-width:calc(var(--k,1)*3.5px);stroke-dasharray:calc(var(--k,1)*.1px) calc(var(--k,1)*6px)}
+#map .leg.mr.bus{stroke-width:calc(var(--k,1)*3px);stroke-dasharray:calc(var(--k,1)*12px) calc(var(--k,1)*5px)}
 #map .leg{fill:none;stroke-width:calc(var(--k,1)*4px);stroke-linecap:round;stroke-linejoin:round;transition:opacity .2s}
 #map .leg.ferry{stroke-dasharray:calc(var(--k,1)*2px) calc(var(--k,1)*7px)}
 #map .leg.rail{stroke-dasharray:calc(var(--k,1)*10px) calc(var(--k,1)*6px)}
@@ -146,6 +149,12 @@ ul.items{list-style:none;margin:0;padding:0;display:grid;gap:6px}
 .x:hover{color:var(--accent)}
 .tips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .tip{border:1px solid var(--accent);color:var(--accent);background:color-mix(in srgb,var(--accent) 7%,var(--bg));border-radius:10px;padding:7px 12px;font-size:14px;font-weight:700;min-height:40px;text-align:left}
+.it.mine{flex-wrap:wrap}
+.it.mine .tx{flex:1 1 150px}
+.it .tx small.lg{color:var(--ink)}
+.md{border:1px solid var(--line);border-radius:8px;min-height:40px;padding:4px 6px;font-size:13px;color:inherit;background:var(--bg)}
+.rt{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-top:10px}
+.rt[hidden],.rt [hidden]{display:none}
 .add{margin-top:10px;border:1px dashed var(--mute);background:none;border-radius:10px;min-height:44px;padding:6px 14px;font-weight:700;color:var(--mute);width:100%;text-align:left}
 .add:hover{color:var(--ink);border-color:var(--ink)}
 .notes{margin-top:14px}
@@ -248,8 +257,10 @@ footer{padding-block:20px;color:var(--mute);font-size:13px}
       <span><svg viewBox="0 0 30 8"><circle cx="15" cy="4" r="3.5" fill="#bf4369"/></svg>Overnight</span>
       <span><svg viewBox="0 0 30 8"><circle cx="15" cy="4" r="3" fill="none" stroke="currentColor" stroke-dasharray="2 1.5"/></svg>Optional</span>
       <span><svg viewBox="0 0 30 8"><rect x="12" y="1" width="6" height="6" rx="1.5" fill="currentColor" transform="rotate(45 15 4)"/></svg>My places</span>
+      <span><svg viewBox="0 0 30 8"><line x1="2" y1="4" x2="28" y2="4" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-dasharray=".1 5"/></svg>Walk (my places)</span>
+      <span><svg viewBox="0 0 30 8"><line x1="2" y1="4" x2="28" y2="4" stroke="currentColor" stroke-width="3" stroke-dasharray="10 4"/></svg>Bus (my places)</span>
     </div>
-    <p class="hint">Scroll or pinch to zoom, drag to move. Main roads appear as you zoom in; local streets show around each stop when zoomed right in. Pick a day to zoom to it. Give your places a location and they appear on the map, linked in visiting order.</p>
+    <p class="hint">Scroll or pinch to zoom, drag to move. Main roads appear as you zoom in; local streets show around each stop when zoomed right in. Pick a day to zoom to it. Give your places a location and they appear on the map, linked in visiting order. Set Walk, Bus or Car on each place, then press Route my places.</p>
   </div>
   <div>
     <div class="bar" id="cats"><b>Show</b></div>
@@ -374,7 +385,7 @@ footer{padding-block:20px;color:var(--mute);font-size:13px}
   </div>
 </div></dialog>
 
-<footer class="g"><div class="in">Map outline from the dataofjapan/land prefecture boundaries; roads and streets © OpenStreetMap contributors (ODbL), downloaded Dec 2026. Day routes follow real roads (OSRM routing on OpenStreetMap data); ferries are drawn straight, and lines between your own places are straight. Version of 18 Dec 2026.</div></footer>
+<footer class="g"><div class="in">Map outline from the dataofjapan/land prefecture boundaries; roads and streets © OpenStreetMap contributors (ODbL), downloaded Dec 2026. Day routes follow real roads (OSRM routing on OpenStreetMap data); ferries are drawn straight, and lines between your own places are straight until you press Route my places (routing by OSRM and FOSSGIS). Buses are drawn along roads, not their real route. Version of 18 Dec 2026.</div></footer>
 
 <dialog id="dInfo"><div class="dlg"><h3 id="diT"></h3><div id="diB"></div><div class="btns"><button class="btn pri" id="diC">Got it</button></div></div></dialog>
 
@@ -601,7 +612,7 @@ function renderDays(){
     +'<div class="meta"><span>'+D.d+'</span>'+(n<11?'<span class="zz">Sleep: '+D.sl+'</span>':'')+(n>=3&&n<=10?'<span>Car</span>':'')+'</div>'
     +'<p>'+D.p+'</p><ul class="items">'+D.it.map(([t,c,s],j)=>'<li class="it" data-c="'+c+'" data-k="'+n+'-'+j+'"><div class="tx">'+t+(s?'<small>'+s+'</small>':'')+'</div><span class="tag"><i></i>'+CATS[c]+'</span><button class="x" data-hide="'+n+'-'+j+'" aria-label="Remove '+t+'">Remove</button></li>').join('')+'</ul><button class="restore" data-restore="'+n+'" hidden></button>'
     +(D.tips?'<div class="tips">'+D.tips.map((tp,j)=>'<button class="tip" data-tip="'+n+'-'+j+'">! '+tp[0]+'</button>').join('')+'</div>':'')
-    +'<div class="mh" id="mh-'+n+'" hidden>My places</div><ul class="items" id="mine-'+n+'"></ul><button class="add" data-add="'+n+'">+ Add a place</button><div class="notes"><label for="note-'+n+'">Notes</label><textarea id="note-'+n+'" data-note="'+n+'" rows="3" maxlength="5000" placeholder="Booking refs, reminders, ideas…"></textarea><span class="ns" id="ns-'+n+'" aria-live="polite"></span></div></section>'}).join('');
+    +'<div class="mh" id="mh-'+n+'" hidden>My places</div><ul class="items" id="mine-'+n+'"></ul><div class="rt" id="rt-'+n+'" hidden><button type="button" class="btn" data-route="'+n+'">Route my places</button><span class="hint" id="rs-'+n+'" aria-live="polite"></span></div><button class="add" data-add="'+n+'">+ Add a place</button><div class="notes"><label for="note-'+n+'">Notes</label><textarea id="note-'+n+'" data-note="'+n+'" rows="3" maxlength="5000" placeholder="Booking refs, reminders, ideas…"></textarea><span class="ns" id="ns-'+n+'" aria-live="polite"></span></div></section>'}).join('');
   $('cats').insertAdjacentHTML('beforeend','<button class="chip" data-f="all" aria-pressed="true">All</button>'+Object.entries(CATS).map(([k,v])=>'<button class="chip" data-f="'+k+'" data-c="'+k+'" aria-pressed="false"><i></i>'+v+'</button>').join(''));
   $('f-day').innerHTML='<option value="0">Not scheduled yet</option>'+DAYS.slice(1).map((D,i)=>'<option value="'+(i+1)+'">Day '+(i+1)+' — '+D.t+'</option>').join('');
 }
@@ -674,27 +685,75 @@ const LS='kyushu-places-v1';
 const hasLoc=p=>typeof p.lat==='number'&&typeof p.lon==='number'&&isFinite(p.lat)&&isFinite(p.lon);
 const dist=(a,b)=>Math.hypot(a[0]-b[0],(a[1]-b[1])*C);
 const ll=a=>(+a[0]).toFixed(6)+','+(+a[1]).toFixed(6);
+/* ---------- routes between my places ---------- */
+const LR='kyushu-routes-v1',WALK_MAX=1500,MODES={auto:'Auto',walk:'Walk',bus:'Bus',car:'Car'},GM={walk:'walking',bus:'transit',car:'driving'};
+let myRoutes={};const rtBusy={},rtErr={};
+const modeOf=p=>p.mode==='walk'||p.mode==='bus'||p.mode==='car'?p.mode:'auto';
+const metres=(a,b)=>dist(a,b)*111195;
+// nearest-neighbour walk from the closest stop of that day
+function dayLegs(n){const ps=Object.values(places).filter(p=>(+p.day||0)===n&&hasLoc(p)).sort((a,b)=>(a.at||0)-(b.at||0));
+  if(!n||!ps.length)return[];
+  let rest=[...ps],best=null;for(const id of DAYS[n].st)for(const p of rest){const d=dist(S[id],[p.lat,p.lon]);if(!best||d<best[0])best=[d,S[id],p]}
+  const out=[];let from=[best[1][0],best[1][1]],name=best[1][2],cur=best[2];
+  while(cur){const to=[cur.lat,cur.lon];out.push({p:cur,from,to,name,mode:modeOf(cur)});rest=rest.filter(x=>x!==cur);from=to;name=cur.name;let nb=null;
+    for(const p of rest){const d=dist(to,[p.lat,p.lon]);if(!nb||d<nb[0])nb=[d,p]}cur=nb&&nb[1]}
+  return out}
+const legSig=L=>L.map(l=>ll(l.from)+'>'+ll(l.to)+':'+l.mode).join('|');
+function savedLegs(n,L){const r=myRoutes[n];if(!r||r.sig!==legSig(L))return null;
+  try{const a=JSON.parse(r.legs);if(!Array.isArray(a)||a.length!==L.length)return null;
+    return a.map(x=>GM[x.m]&&/^[-\d., ]+$/.test(x.g)?{m:x.m,t:+x.t||0,d:+x.d||0,f:!!x.f,g:x.g}:{m:'none'})}catch(e){return null}}
+const fMin=t=>t<60?Math.max(1,Math.round(t))+' min':Math.floor(Math.round(t)/60)+' h '+Math.round(t)%60+' min';
+const fKm=d=>(d/1000).toFixed(1)+' km';
+function thin(pts,eps){if(pts.length<3)return pts;const keep=new Uint8Array(pts.length),st=[[0,pts.length-1]];keep[0]=keep[pts.length-1]=1;
+  while(st.length){const[a,b]=st.pop(),[ax,ay]=pts[a],dx=pts[b][0]-ax,dy=pts[b][1]-ay,l=Math.hypot(dx,dy);let m=eps,k=0;
+    for(let i=a+1;i<b;i++){const x=pts[i][0]-ax,y=pts[i][1]-ay,d=l?Math.abs(dy*x-dx*y)/l:Math.hypot(x,y);if(d>m){m=d;k=i}}
+    if(k){keep[k]=1;st.push([a,k],[k,b])}}
+  return pts.filter((_,i)=>keep[i])}
+// The free routers allow about one request a second each, so calls to one host are spaced out.
+const lastHit={};
+async function osrm(foot,pts){const host=foot?'https://routing.openstreetmap.de/routed-foot/route/v1/foot/':'https://router.project-osrm.org/route/v1/driving/';
+  const wait=(lastHit[host]||0)+1100-Date.now();if(wait>0)await new Promise(r=>setTimeout(r,wait));lastHit[host]=Date.now();
+  const r=await fetch(host+pts.map(p=>(+p[1]).toFixed(6)+','+(+p[0]).toFixed(6)).join(';')+'?overview=false&steps=true&geometries=geojson',{signal:AbortSignal.timeout(20000)});
+  let j=null;try{j=await r.json()}catch(e){}
+  if(j&&(j.code==='NoRoute'||j.code==='NoSegment'))return null;
+  if(!r.ok||!j||j.code!=='Ok')throw{code:'http'};return j}
+// Routes the given legs, joining neighbours into one request. Leaves a leg unset when there is no route.
+async function routeLegs(L,idx,foot,out){const runs=[];idx.forEach(i=>{const r=runs[runs.length-1];if(r&&r[r.length-1]===i-1)r.push(i);else runs.push([i])});
+  while(runs.length){const run=runs.shift(),j=await osrm(foot,[L[run[0]].from,...run.map(i=>L[i].to)]);
+    if(!j){if(run.length>1)runs.unshift(...run.map(i=>[i]));continue}
+    run.forEach((i,k)=>{if(Math.max(j.waypoints[k].distance,j.waypoints[k+1].distance)>500)return; // nearest road is too far away, e.g. across water
+      const g=j.routes[0].legs[k],xy=[L[i].from,...g.steps.flatMap(s=>s.geometry.coordinates.map(c=>[c[1],c[0]])),L[i].to].map(([la,lo])=>[(lo-L0)*K*C,(T0-la)*K]);
+      out[i]={m:foot?'walk':L[i].mode==='bus'?'bus':'car',t:g.duration/60,d:Math.round(g.distance),f:g.steps.some(s=>s.mode==='ferry')?1:0,g:thin(xy,.02).map(p=>p[0].toFixed(2)+','+p[1].toFixed(2)).join(' ')}})}}
+async function routeDay(n){const L=dayLegs(n);if(!L.length||rtBusy[n])return;rtBusy[n]=true;rtErr[n]='';renderMine();
+  try{const out=[],ix=L.map((_,i)=>i),foot=ix.filter(i=>L[i].mode==='walk'||(L[i].mode==='auto'&&metres(L[i].from,L[i].to)<=WALK_MAX));
+    if(foot.length)await routeLegs(L,foot,true,out);
+    const car=ix.filter(i=>L[i].mode==='bus'||L[i].mode==='car'||(L[i].mode==='auto'&&!(out[i]&&out[i].d<=WALK_MAX)));
+    car.forEach(i=>{out[i]=undefined});if(car.length)await routeLegs(L,car,false,out);
+    const rec={n,sig:legSig(L),legs:JSON.stringify(ix.map(i=>out[i]||{m:'none'})),at:Date.now()};myRoutes[n]=rec;
+    if(db){try{await db.doc('trip/route-'+n).set(rec)}catch(e){toast('Could not save the route')}}else try{localStorage.setItem(LR,JSON.stringify(myRoutes))}catch(e){}}
+  catch(e){rtErr[n]='Couldn\'t get a route. Try again in a minute.'}
+  finally{rtBusy[n]=false;renderMine()}}
 function renderMine(){
-  const prev={};let routes='',pins='';
+  const info={};let routes='',pins='';
+  const line=(n,m,pts)=>'<polyline class="leg mr '+m+'" data-d="'+n+'" stroke="'+COL[n]+'" points="'+pts+'"/>',flat=a=>a.map(c=>P(c).join(',')).join(' ');
   for(let n=0;n<=11;n++){
-    const ps=Object.values(places).filter(p=>(+p.day||0)===n&&hasLoc(p)).sort((a,b)=>(a.at||0)-(b.at||0));
-    if(n&&ps.length){ // nearest-neighbour walk from the closest stop of that day
-      let rest=[...ps],best=null;
-      for(const id of DAYS[n].st)for(const p of rest){const d=dist(S[id],[p.lat,p.lon]);if(!best||d<best[0])best=[d,[S[id][0],S[id][1]],p]}
-      const chain=[best[1]];let cur=best[2];
-      while(cur){prev[cur.id]=chain[chain.length-1];chain.push([cur.lat,cur.lon]);rest=rest.filter(x=>x!==cur);let nb=null;
-        for(const p of rest){const d=dist([cur.lat,cur.lon],[p.lat,p.lon]);if(!nb||d<nb[0])nb=[d,p]}cur=nb&&nb[1]}
-      routes+='<polyline class="leg mr" data-d="'+n+'" stroke="'+COL[n]+'" points="'+chain.map(c=>P(c).join(',')).join(' ')+'"/>';
-    }
-    for(const p of ps){const[x,y]=P([p.lat,p.lon]),c=CATS[p.cat]?p.cat:'sight';
+    const L=dayLegs(n),R=savedLegs(n,L);L.forEach((l,i)=>{info[l.p.id]={...l,r:R&&R[i]}});
+    if(L.length)routes+=R?L.map((l,i)=>R[i].m==='none'?line(n,'',flat([l.from,l.to])):line(n,R[i].m,R[i].g)).join(''):line(n,'',flat([L[0].from,...L.map(l=>l.to)]));
+    const box=$('rt-'+n);if(box){box.hidden=!L.length;const b=box.querySelector('button'),bad=!!R&&R.some(r=>r.m==='none');
+      b.disabled=!!rtBusy[n];b.hidden=!!R&&!bad&&!rtBusy[n];b.textContent=rtBusy[n]?'Routing…':bad?'Try again':myRoutes[n]?'Update route':'Route my places';
+      const ok=(R||[]).filter(r=>r.m!=='none');
+      $('rs-'+n).textContent=rtErr[n]||(R?(ok.length?'Total '+fMin(ok.reduce((a,r)=>a+r.t,0))+' · '+fKm(ok.reduce((a,r)=>a+r.d,0))+(bad?', without the parts that have no route':'')+'.':'')+(ok.some(r=>r.m==='bus')?' Bus times are driving time only. Open Directions for the real bus.':''):myRoutes[n]&&!rtBusy[n]?'Places changed since the last route.':'')}
+    for(const p of Object.values(places).filter(p=>(+p.day||0)===n&&hasLoc(p)).sort((a,b)=>(a.at||0)-(b.at||0))){const[x,y]=P([p.lat,p.lon]),c=CATS[p.cat]?p.cat:'sight';
       pins+='<g class="pm" data-c="'+c+'" data-day="'+n+'" data-edit="'+esc(p.id)+'" '+at(x,y)+'><g class="s"><rect x="-5.5" y="-5.5" width="11" height="11" rx="2.5" transform="rotate(45)"/><text class="lb" x="10" y="4">'+esc(p.name)+'</text></g></g>'}
   }
   const g=$('gMine');if(g){g.innerHTML=routes+pins;markSel()}
   for(let n=0;n<=11;n++){
     const list=Object.values(places).filter(p=>(+p.day||0)===n).sort((a,b)=>(a.at||0)-(b.at||0));
-    $('mine-'+n).innerHTML=list.map(p=>{const c=CATS[p.cat]?p.cat:'sight';
-      const dir=hasLoc(p)?(prev[p.id]?'https://www.google.com/maps/dir/?api=1&origin='+ll(prev[p.id])+'&destination='+ll([p.lat,p.lon]):'https://www.google.com/maps/search/?api=1&query='+ll([p.lat,p.lon])):'';
-      return '<li class="it mine" data-c="'+c+'"><div class="tx" data-edit="'+esc(p.id)+'" role="button" tabindex="0">'+esc(p.name)+(p.addr?'<small>'+esc(p.addr)+'</small>':'')+(p.note?'<small>'+esc(p.note)+'</small>':'')+'</div><span class="tag"><i></i>'+CATS[c]+'</span>'+(dir?'<a class="dir" href="'+dir+'">'+(prev[p.id]?'Directions':'Map')+'</a>':'')+'<button class="x" data-rm="'+esc(p.id)+'" aria-label="Remove '+esc(p.name)+'">Remove</button></li>'}).join('');
+    $('mine-'+n).innerHTML=list.map(p=>{const c=CATS[p.cat]?p.cat:'sight',l=info[p.id],r=l&&l.r,tm=l&&GM[r&&GM[r.m]?r.m:l.mode];
+      const dir=hasLoc(p)?(l?'https://www.google.com/maps/dir/?api=1&origin='+ll(l.from)+'&destination='+ll(l.to)+(tm?'&travelmode='+tm:''):'https://www.google.com/maps/search/?api=1&query='+ll([p.lat,p.lon])):'';
+      const leg=r?'<small class="lg">'+(r.m==='none'?'No '+(l.mode==='walk'?'walking ':'')+'route found':MODES[r.m]+' '+fMin(r.t)+(r.m==='bus'?'+':'')+' · '+fKm(r.d)+(r.f?', includes ferry':''))+' from '+esc(l.name)+'</small>':'';
+      const md=l?'<select class="md" data-mode="'+esc(p.id)+'" aria-label="How to get to '+esc(p.name)+'">'+Object.entries(MODES).map(([k,v])=>'<option value="'+k+'"'+(k===l.mode?' selected':'')+'>'+v+'</option>').join('')+'</select>':'';
+      return '<li class="it mine" data-c="'+c+'"><div class="tx" data-edit="'+esc(p.id)+'" role="button" tabindex="0">'+esc(p.name)+leg+(p.addr?'<small>'+esc(p.addr)+'</small>':'')+(p.note?'<small>'+esc(p.note)+'</small>':'')+'</div><span class="tag"><i></i>'+CATS[c]+'</span>'+md+(dir?'<a class="dir" href="'+dir+'">'+(l?'Directions':'Map')+'</a>':'')+'<button class="x" data-rm="'+esc(p.id)+'" aria-label="Remove '+esc(p.name)+'">Remove</button></li>'}).join('');
     const mh=$('mh-'+n);if(mh)mh.hidden=!list.length}
 }
 function parseLoc(s){s=(s||'').trim();if(!s)return null;
@@ -715,6 +774,7 @@ function goLocal(why){local=true;db=null;try{places=JSON.parse(localStorage.getI
   try{hid=JSON.parse(localStorage.getItem(LH)||'{}')||{}}catch(e){hid={}}renderHidden();
   try{notes=JSON.parse(localStorage.getItem(LN)||'{}')||{}}catch(e){notes={}}renderNotes();
   try{flights=JSON.parse(localStorage.getItem(LF)||'{}')||{}}catch(e){flights={}}flyReady=true;renderFly();autoFly();
+  try{myRoutes=JSON.parse(localStorage.getItem(LR)||'{}')||{}}catch(e){myRoutes={}}
   $('sync').textContent=why;renderMine();renderDates()}
 /* ---------- Firebase (GitHub Pages copy): data lives under a secret trip key from the link ---------- */
 const FB={apiKey:"AIzaSyBoQEn4O6RP6AlhW4eXUiLrOWsubCGhnHc",authDomain:"kyushu-trip-71643.firebaseapp.com",projectId:"kyushu-trip-71643",storageBucket:"kyushu-trip-71643.firebasestorage.app",messagingSenderId:"895130719724",appId:"1:895130719724:web:92f68e9b509959e61cdcc9"};
@@ -726,7 +786,7 @@ async function fireDb(){const key=tripKey();if(!key||/^__/.test(FB.apiKey))retur
   const fs=F.initializeFirestore(initializeApp(FB),{ignoreUndefinedProperties:true});
   const base='trips/'+key+'/',path=p=>{const[a,b]=p.split('/');return base+(a==='trip'?'settings':a)+'/'+b};
   const wrapDoc=d=>({id:d.id,exists:d.exists(),data:()=>d.data()});
-  return{collection:c=>({onSnapshot:(ok,bad)=>F.onSnapshot(F.collection(fs,base+c),q=>ok({docs:q.docs.map(wrapDoc)}),bad)}),
+  return{collection:c=>({onSnapshot:(ok,bad)=>F.onSnapshot(F.collection(fs,base+(c==='trip'?'settings':c)),q=>ok({docs:q.docs.map(wrapDoc)}),bad)}),
     doc:p=>{const r=F.doc(fs,path(p));return{set:v=>F.setDoc(r,v),delete:()=>F.deleteDoc(r),onSnapshot:(ok,bad)=>F.onSnapshot(r,d=>ok(wrapDoc(d)),bad)}}}}
 async function connect(){
   let timer=setTimeout(()=>{$('sync').textContent='Still connecting to saved places…'},10000);
@@ -739,6 +799,7 @@ async function connect(){
   db.collection('notes').onSnapshot(s=>{const o={};s.docs.forEach(d=>{const v=d.data();o[v.n||d.id.slice(1)]=typeof v.text==='string'?v.text:''});notes=o;renderNotes()},()=>{});
   db.collection('hidden').onSnapshot(s=>{const h={};s.docs.forEach(d=>{const v=d.data();h[v.k||d.id]=1});hid=h;renderHidden()},()=>{});
   db.collection('flights').onSnapshot(s=>{const o={};s.docs.forEach(d=>{const v=d.data();if(v&&v.date)o[v.date]=v});flights=o;flyReady=true;renderFly();autoFly()},()=>{});
+  db.collection('trip').onSnapshot(s=>{const o={};s.docs.forEach(d=>{const v=d.data();if(v&&v.n&&typeof v.legs==='string')o[v.n]=v});myRoutes=o;renderMine()},()=>{});
   db.doc('trip/settings').onSnapshot(s=>{if(s.exists){const v=s.data().start||'';if(v!==start){start=v;renderDates();renderFly()}}},()=>{});
 }
 
@@ -755,6 +816,7 @@ document.addEventListener('click',e=>{const t=e.target;let el;
   else if(el=t.closest('.num[data-d]'))select(+el.dataset.d,false);
   else if(el=t.closest('.chip')){document.body.dataset.f=el.dataset.f;document.querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed',String(c===el)))}
   else if(el=t.closest('[data-add]'))openAdd(+el.dataset.add);
+  else if(el=t.closest('[data-route]'))routeDay(+el.dataset.route);
   else if(el=t.closest('[data-rm]'))del(el.dataset.rm);
   else if(el=t.closest('[data-hide]')){const k=el.dataset.hide,nm=el.closest('li').querySelector('.tx').firstChild.textContent;hide(k,true);toast('Removed '+nm,()=>hide(k,false))}
   else if(el=t.closest('[data-restore]')){const n=el.dataset.restore;Object.keys(hid).filter(k=>k.split('-')[0]===n).forEach(k=>hide(k,false))}
@@ -762,6 +824,7 @@ document.addEventListener('click',e=>{const t=e.target;let el;
   else if(el=t.closest('[data-tip]'))openTip(el.dataset.tip);
 });
 document.addEventListener('keydown',e=>{const el=e.target.closest&&e.target.closest('[data-edit]');if(el&&(e.key==='Enter'||e.key===' ')){e.preventDefault();openAdd(0,places[el.dataset.edit])}});
+document.addEventListener('change',e=>{const id=e.target.dataset&&e.target.dataset.mode,p=id&&places[id];if(!p)return;put({...p,mode:e.target.value});document.querySelector('[data-mode="'+CSS.escape(id)+'"]')?.focus()});
 $('diC').onclick=()=>$('dInfo').close();
 document.addEventListener('input',e=>{const n=e.target.dataset&&e.target.dataset.note;if(!n)return;$('ns-'+n).textContent='Saving…';clearTimeout(nt[n]);nt[n]=setTimeout(()=>saveNote(n),800)});
 document.addEventListener('focusout',e=>{const n=e.target.dataset&&e.target.dataset.note;if(n&&nt[n])saveNote(n);else if(n)renderNotes()});
@@ -855,7 +918,7 @@ $('fAdd').addEventListener('submit',async e=>{e.preventDefault();const name=$('f
   if(loc==='text'){loc=await find();if(!loc)return}
   const id=$('f-id').value||('p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6));
   const old=places[id];
-  put({id,name,cat:$('f-cat').value,day:+$('f-day').value,note:$('f-note').value.trim(),addr:$('f-addr').value.trim(),lat:loc?loc[0]:null,lon:loc?loc[1]:null,at:old?.at||Date.now()});
+  put({id,name,cat:$('f-cat').value,day:+$('f-day').value,note:$('f-note').value.trim(),addr:$('f-addr').value.trim(),lat:loc?loc[0]:null,lon:loc?loc[1]:null,mode:old?.mode||'auto',at:old?.at||Date.now()});
   $('fAdd').reset();$('f-res').textContent='';$('dAdd').close();});
 $('tU').onclick=()=>{if(undoFn){undoFn();undoFn=null}$('toast').hidden=true};
 $('start').addEventListener('change',async()=>{const v=$('start').value;if(v===start)return;start=v;renderDates();renderFly();
