@@ -84,6 +84,8 @@ body[data-f=food] .pm:not([data-c=food]),body[data-f=fun] .pm:not([data-c=fun]),
 #pickbar{position:absolute;left:10px;right:64px;top:10px;background:var(--ink);color:var(--bg);border-radius:10px;padding:10px 12px;display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;font-size:14px}
 #pickbar button{margin-left:auto;background:none;border:1px solid var(--bg);color:var(--bg);border-radius:8px;min-height:36px;padding:6px 12px}
 .hint{font-size:13px;color:var(--mute)}
+.alts{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px}
+.alts button{border:0;border-radius:8px;min-height:36px;padding:6px 10px;font-size:13px;text-align:left;color:inherit;background:var(--card)}
 .err{color:var(--accent);font-size:13px;font-weight:700}
 .locrow{display:flex;flex-wrap:wrap;gap:8px}
 .locrow input{flex:1 1 200px}
@@ -384,7 +386,7 @@ footer{padding-block:20px;color:var(--mute);font-size:13px}
   <div class="row"><label for="f-day">Day</label><select id="f-day"></select></div>
   <div class="row"><label for="f-loc">Where is it? (optional)</label>
     <div class="locrow"><input id="f-loc" placeholder="Address, place name or coordinates" autocomplete="off"><button type="button" class="btn" id="f-find">Find</button><button type="button" class="btn" id="f-pick">Pick on map</button></div><input type="hidden" id="f-addr"><span class="hint" id="f-res" aria-live="polite"></span>
-    <span class="hint">Type an address or place and press Find (or just Save) — Claude looks it up and pins it. Coordinates, a Google Maps link or Pick on map also work.</span>
+    <span class="hint">Type an address or place and press Find (or just Save) to look it up. Coordinates, a Google Maps link or Pick on map also work.</span>
     <span class="err" id="f-err" hidden>That doesn't look like a spot in Kyushu. Use latitude, longitude, e.g. 33.5902, 130.4017.</span></div>
   <div class="row"><label for="f-note">Note (optional)</label><textarea id="f-note" rows="2" maxlength="400" placeholder="Opening hours, link, why it's worth it"></textarea></div>
   <div class="btns"><button type="button" class="btn" id="faX">Cancel</button><button class="btn pri" id="faS">Save</button></div>
@@ -811,10 +813,28 @@ $('f-pick').onclick=()=>{$('dAdd').close();picking=true;$('map').classList.add('
 $('pickX').onclick=()=>{endPick();$('dAdd').showModal()};
 let busy=false,smp;
 function showErr(t){$('f-err').textContent=t;$('f-err').hidden=false}
+// Lookup without Claude (GitHub Pages): Photon for venues, Japan's GSI for Japanese street addresses. Both are free and need no key.
+const inKyu=h=>h.la>30.9&&h.la<34.3&&h.lo>128.5&&h.lo<132.2;
+async function getJson(u){const r=await fetch(u,{signal:AbortSignal.timeout(12000)});if(!r.ok)throw{code:r.status===429?'rate_limited':'http'};return r.json()}
+async function photon(q){const j=await getJson('https://photon.komoot.io/api/?limit=4&lang=en&bbox=128.5,30.9,132.2,34.3&q='+encodeURIComponent(q));
+  return(j.features||[]).map(f=>{const p=f.properties,c=f.geometry.coordinates;return{la:+c[1],lo:+c[0],label:[...new Set([p.name||[p.housenumber,p.street].filter(Boolean).join(' '),p.locality,p.city].filter(Boolean))].join(', ')}})}
+async function gsi(q){const j=await getJson('https://msearch.gsi.go.jp/address-search/AddressSearch?q='+encodeURIComponent(q));
+  return(Array.isArray(j)?j:[]).map(f=>({la:+f.geometry.coordinates[1],lo:+f.geometry.coordinates[0],label:String(f.properties.title||q)}))}
+async function geocode(q){const jp=/[\u3040-\u30ff\u3400-\u9fff]/.test(q),src=!jp?[photon]:/[0-9０-９]/.test(q)?[gsi,photon]:[photon,gsi];let err=null;
+  for(const s of src){try{const all=await s(q),h=all.filter(inKyu);if(h.length||(s===gsi&&all.length))return h.slice(0,4)}catch(e){err=e}}
+  if(err)throw err;return[]}
+function showHits(q,hits,i){const h=hits[i],r=$('f-res');$('f-addr').value=q;$('f-loc').value=h.la.toFixed(5)+', '+h.lo.toFixed(5);
+  r.textContent='Found: '+h.label.slice(0,120)+'. Check it\'s the right place, then save.';
+  if(hits.length>1){const d=document.createElement('div');d.className='alts';d.append('Or: ');hits.forEach((x,k)=>{if(k===i)return;const b=document.createElement('button');b.type='button';b.textContent=x.label.slice(0,80);b.onclick=()=>showHits(q,hits,k);d.append(b)});r.append(d)}}
+// Fills the form but never returns a position, so a wrong match can't be saved unseen.
+async function findOpen(q){busy=true;$('f-find').disabled=$('faS').disabled=true;$('f-err').hidden=true;$('f-res').textContent='Looking up '+q+'…';
+  try{const hits=await geocode(q);if(hits.length)showHits(q,hits,0);else{$('f-res').textContent='';showErr('Couldn\'t find "'+q+'". Try a shorter name or the Japanese name, paste coordinates, or use Pick on map.')}}
+  catch(e){$('f-res').textContent='';showErr(e&&e.code==='rate_limited'?'Too many lookups just now. Try again in a minute.':'Lookup failed. Try again, paste coordinates, or use Pick on map.')}
+  finally{busy=false;$('f-find').disabled=$('faS').disabled=false}}
 async function find(){const q=$('f-loc').value.trim()||$('f-name').value.trim();if(!q||busy)return null;
   const c=parseLoc(q);if(Array.isArray(c))return c;if(c===false){showErr('Those coordinates are outside Kyushu. Use latitude, longitude, e.g. 33.5902, 130.4017.');return null}
   if(smp===undefined){try{smp=await window.claude?.use?.('sample')}catch(e){smp=null}}
-  if(!smp){showErr('Address lookup isn\'t available here. Paste coordinates or use Pick on map.');return null}
+  if(!smp){await findOpen(q);return null}
   busy=true;$('f-find').disabled=$('faS').disabled=true;$('f-err').hidden=true;$('f-res').textContent='Looking up '+q+'…';
   try{let web=false;try{const lim=await smp.limits();web=!!(lim&&lim.webSearch)}catch(e){}
     const d=+$('f-day').value,near=d?DAYS[d].t+' (staying in '+DAYS[d].sl+')':'Kyushu';

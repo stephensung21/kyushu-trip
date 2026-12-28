@@ -47,6 +47,10 @@ service cloud.firestore {
 }
 ```
 
+## Place lookup
+
+On claude.ai, **Find** asks Claude. Elsewhere it sends the search text to [Photon](https://photon.komoot.io) (venues, OpenStreetMap data) and the [GSI address search](https://msearch.gsi.go.jp/address-search/AddressSearch) (Japanese street addresses). Neither needs a key.
+
 ## Data
 
 Road and street data © OpenStreetMap contributors, available under the ODbL.
