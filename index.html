@@ -819,8 +819,10 @@ function goLocal(why){local=true;db=null;try{places=JSON.parse(localStorage.getI
   $('sync').textContent=why;renderMine();renderDates()}
 /* ---------- Firebase (GitHub Pages copy): data lives under a secret trip key from the link ---------- */
 const FB={apiKey:"AIzaSyBoQEn4O6RP6AlhW4eXUiLrOWsubCGhnHc",authDomain:"kyushu-trip-71643.firebaseapp.com",projectId:"kyushu-trip-71643",storageBucket:"kyushu-trip-71643.firebasestorage.app",messagingSenderId:"895130719724",appId:"1:895130719724:web:92f68e9b509959e61cdcc9"};
+// The live site opens this trip without a key in the link. Public on purpose: anyone who finds it can read and edit the trip.
+const TRIP=location.hostname==='stephensung21.github.io'?'BT36Dy_KcJE9stj4teLxOjnvayiSO5zP':'';
 function tripKey(){const m=/[#&]k=([A-Za-z0-9_-]{24,64})/.exec(location.hash);
-  try{if(m){localStorage.setItem('kyushu-trip-key',m[1]);return m[1]}return localStorage.getItem('kyushu-trip-key')||''}catch(e){return m?m[1]:''}}
+  try{if(m){localStorage.setItem('kyushu-trip-key',m[1]);return m[1]}return localStorage.getItem('kyushu-trip-key')||TRIP}catch(e){return m?m[1]:TRIP}}
 async function fireDb(){const key=tripKey();if(!key||/^__/.test(FB.apiKey))return null;
   const V='https://www.gstatic.com/firebasejs/10.12.2/';
   const [{initializeApp},F]=await Promise.all([import(V+'firebase-app.js'),import(V+'firebase-firestore.js')]);
@@ -829,7 +831,7 @@ async function fireDb(){const key=tripKey();if(!key||/^__/.test(FB.apiKey))retur
   const wrapDoc=d=>({id:d.id,exists:d.exists(),data:()=>d.data()});
   return{collection:c=>({onSnapshot:(ok,bad)=>F.onSnapshot(F.collection(fs,base+(c==='trip'?'settings':c)),q=>ok({docs:q.docs.map(wrapDoc)}),bad)}),
     doc:p=>{const r=F.doc(fs,path(p));return{set:v=>F.setDoc(r,v),delete:()=>F.deleteDoc(r),onSnapshot:(ok,bad)=>F.onSnapshot(r,d=>ok(wrapDoc(d)),bad)}}}}
-// The key is only in the link and this browser, so the plain address shows an empty trip. This copies the full link.
+// Copies the full link, which also works where the built-in key does not apply.
 $('shareBtn').onclick=async()=>{const u=location.origin+location.pathname+'#k='+tripKey();
   try{await navigator.clipboard.writeText(u);toast('Trip link copied. Anyone with it can see and edit the trip.')}catch(e){prompt('Copy this trip link. Anyone with it can see and edit the trip.',u)}};
 // Opening a trip link in a tab that already shows the page only changes the part after #, so reload to connect.

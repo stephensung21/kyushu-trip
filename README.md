@@ -31,7 +31,7 @@ Then open http://localhost:8000. Saved places and notes use the browser's localS
 
 ## Saving on GitHub Pages
 
-Opened with a trip key in the link (`#k=...`), the page saves places, notes and settings to Firebase Firestore under `trips/<key>/`. The key is not stored in this repo; anyone with the full link can read and edit the trip. Without a key, data stays in the browser. **Copy trip link** on the page copies the full link for sharing. On claude.ai the page uses Claude's own database instead.
+Opened with a trip key in the link (`#k=...`), the page saves places, notes and settings to Firebase Firestore under `trips/<key>/`. The live site has the owner's trip key built in, on purpose, so the plain address opens that trip. Anyone who finds the site or this repo can read and edit it. Elsewhere (such as localhost), without a key in the link, data stays in the browser. **Copy trip link** on the page copies the full link for sharing. On claude.ai the page uses Claude's own database instead.
 
 Firestore rules (Firestore → Rules):
 
